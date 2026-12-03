@@ -5,19 +5,31 @@ import Button from '../../../components/common/Button';
 import EmptyState from '../../../components/common/EmptyState';
 import ErrorMessage from '../../../components/common/ErrorMessage';
 import Loading from '../../../components/common/Loading';
+import useAuth from '../../../hooks/useAuth';
 import useOnlineStatus from '../../../hooks/useOnlineStatus';
 import { syncPendingAttempts } from '../../offline-resources/services/attemptSyncService';
 import {
   getPendingAttempts,
   savePendingAttempt,
 } from '../../offline-resources/services/localStorageService';
+import { getSafetySettings } from '../../safety/services/safetyService';
+import {
+  filterByLearningLevel,
+  isValidLearningLevel,
+} from '../../safety/utils/learningLevelRules';
 import QuizPlayer from '../components/QuizPlayer';
 import { fetchQuizById, fetchQuizzes, submitQuizAttempt } from '../services/quizService';
 import { ASSESSMENT_TYPES, LEARNING_LEVELS, QUIZ_STATUSES } from '../utils/quizHelpers';
 
 export function StudentQuizPage() {
   const navigate = useNavigate();
+  const auth = useAuth();
   const isOnline = useOnlineStatus();
+
+  const isAuthenticatedStudent = Boolean(auth?.isAuthenticated && auth?.role === 'student');
+  const authLevel = auth?.user?.learningLevel || auth?.learningLevel;
+
+  const [safetySettings, setSafetySettings] = useState(null);
   const [selectedLevel, setSelectedLevel] = useState('All');
   const [quizzes, setQuizzes] = useState([]);
   const [dataSource, setDataSource] = useState('mock');
@@ -31,15 +43,39 @@ export function StudentQuizPage() {
 
   useEffect(() => {
     let active = true;
+    getSafetySettings(auth?.user?.id)
+      .then((res) => {
+        if (active) setSafetySettings(res.settings);
+      })
+      .catch(() => {
+        // Fallback to safe defaults if settings fetch fails
+      });
+    return () => {
+      active = false;
+    };
+  }, [auth?.user?.id]);
+
+  const enforcedLevel =
+    isAuthenticatedStudent && isValidLearningLevel(authLevel || safetySettings?.learningLevel)
+      ? authLevel || safetySettings?.learningLevel
+      : null;
+
+  const effectiveLevelFilter = enforcedLevel || (selectedLevel === 'All' ? undefined : selectedLevel);
+
+  useEffect(() => {
+    let active = true;
     setLoading(true);
     fetchQuizzes({
-      learningLevel: selectedLevel === 'All' ? undefined : selectedLevel,
+      learningLevel: effectiveLevelFilter,
       status: QUIZ_STATUSES.PUBLISHED,
       forStudent: true,
     })
       .then((res) => {
         if (!active) return;
-        setQuizzes(res.quizzes);
+        const filtered = enforcedLevel
+          ? filterByLearningLevel(res.quizzes, enforcedLevel)
+          : res.quizzes;
+        setQuizzes(filtered);
         setDataSource(res.dataSource);
       })
       .catch((err) => {
@@ -52,7 +88,7 @@ export function StudentQuizPage() {
     return () => {
       active = false;
     };
-  }, [selectedLevel]);
+  }, [effectiveLevelFilter, enforcedLevel]);
 
   const syncQueuedPracticeAttempts = useCallback(async () => {
     if (isSyncingRef.current || !getPendingAttempts().length) return;
@@ -86,6 +122,11 @@ export function StudentQuizPage() {
     setQueuedNotice('');
     try {
       const res = await fetchQuizById(quizId, { forStudent: true });
+      const quizLevel = res.quiz?.learningLevel ?? res.quiz?.learning_level;
+      if (enforcedLevel && quizLevel !== enforcedLevel) {
+        setError('This quiz is outside your assigned learning level.');
+        return;
+      }
       setActiveQuiz(res.quiz);
     } catch (err) {
       setError(err.message || 'Failed to start quiz.');
@@ -134,7 +175,12 @@ export function StudentQuizPage() {
         answers,
       });
       navigate(`/assessment/results/${res.result.attemptId}`, {
-        state: { result: res.result, quiz: activeQuiz, dataSource: res.dataSource },
+        state: {
+          result: res.result,
+          quiz: activeQuiz,
+          dataSource: res.dataSource,
+          safetySettings,
+        },
       });
     } catch (err) {
       setError(err.message || 'Failed to submit quiz.');
@@ -155,19 +201,25 @@ export function StudentQuizPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <select
-            aria-label="Filter by learning level"
-            value={selectedLevel}
-            onChange={(e) => setSelectedLevel(e.target.value)}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm"
-          >
-            <option value="All">All Levels</option>
-            {LEARNING_LEVELS.map((level) => (
-              <option key={level} value={level}>
-                {level}
-              </option>
-            ))}
-          </select>
+          {enforcedLevel ? (
+            <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
+              Assigned Level: {enforcedLevel}
+            </span>
+          ) : (
+            <select
+              aria-label="Filter by learning level"
+              value={selectedLevel}
+              onChange={(e) => setSelectedLevel(e.target.value)}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm"
+            >
+              <option value="All">All Levels</option>
+              {LEARNING_LEVELS.map((level) => (
+                <option key={level} value={level}>
+                  {level}
+                </option>
+              ))}
+            </select>
+          )}
           <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">
             {dataSource === 'supabase' ? 'Live Supabase' : 'Mock Preview'}
           </span>

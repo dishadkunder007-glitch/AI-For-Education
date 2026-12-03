@@ -7,7 +7,7 @@ import QuizResult from '../components/QuizResult';
 export function QuizResultPage({ aiAdapter }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { result, quiz, dataSource } = location.state || {};
+  const { result, quiz, dataSource, safetySettings } = location.state || {};
 
   return (
     <div className="space-y-6">
@@ -31,7 +31,12 @@ export function QuizResultPage({ aiAdapter }) {
       </header>
 
       {result ? (
-        <QuizResult result={result} quiz={quiz} aiAdapter={aiAdapter} />
+        <QuizResult
+          result={result}
+          quiz={quiz}
+          safetySettings={safetySettings}
+          aiAdapter={aiAdapter}
+        />
       ) : (
         <EmptyState
           title="No attempt selected"

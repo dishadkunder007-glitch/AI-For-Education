@@ -2,8 +2,14 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import EmptyState from '../../../components/common/EmptyState';
 import ErrorMessage from '../../../components/common/ErrorMessage';
 import Loading from '../../../components/common/Loading';
+import useAuth from '../../../hooks/useAuth';
 import useOnlineStatus from '../../../hooks/useOnlineStatus';
 import { LEARNING_LEVELS } from '../../assessment/utils/quizHelpers';
+import { getSafetySettings } from '../../safety/services/safetyService';
+import {
+  filterResourcesBySafety,
+  isValidLearningLevel,
+} from '../../safety/utils/learningLevelRules';
 import ConnectionStatus from '../components/ConnectionStatus';
 import ResourceCard from '../components/ResourceCard';
 import { syncPendingAttempts } from '../services/attemptSyncService';
@@ -15,7 +21,13 @@ import {
 import { fetchDownloadableResources } from '../services/resourceService';
 
 export function OfflineLibrary() {
+  const auth = useAuth();
   const isOnline = useOnlineStatus();
+
+  const isAuthenticatedStudent = Boolean(auth?.isAuthenticated && auth?.role === 'student');
+  const authLevel = auth?.user?.learningLevel || auth?.learningLevel;
+
+  const [safetySettings, setSafetySettings] = useState(null);
   const [selectedLevel, setSelectedLevel] = useState('All');
   const [resources, setResources] = useState([]);
   const [dataSource, setDataSource] = useState('mock');
@@ -29,11 +41,36 @@ export function OfflineLibrary() {
 
   useEffect(() => {
     let active = true;
+    getSafetySettings(auth?.user?.id)
+      .then((res) => {
+        if (active) setSafetySettings(res.settings);
+      })
+      .catch(() => {
+        // Safe defaults apply when settings fetch fails
+      });
+    return () => {
+      active = false;
+    };
+  }, [auth?.user?.id]);
+
+  const enforcedLevel =
+    isAuthenticatedStudent && isValidLearningLevel(authLevel || safetySettings?.learningLevel)
+      ? authLevel || safetySettings?.learningLevel
+      : null;
+
+  const effectiveLevelFilter = enforcedLevel || selectedLevel;
+
+  useEffect(() => {
+    let active = true;
     setLoading(true);
-    fetchDownloadableResources({ learningLevel: selectedLevel })
+    fetchDownloadableResources({ learningLevel: effectiveLevelFilter })
       .then((res) => {
         if (!active) return;
-        setResources(res.resources);
+        const safeResources = filterResourcesBySafety(res.resources, {
+          learningLevel: enforcedLevel,
+          restrictExternalLinks: safetySettings?.restrictExternalLinks !== false,
+        });
+        setResources(safeResources);
         setDataSource(res.dataSource);
       })
       .catch((err) => {
@@ -45,7 +82,7 @@ export function OfflineLibrary() {
     return () => {
       active = false;
     };
-  }, [selectedLevel]);
+  }, [effectiveLevelFilter, enforcedLevel, safetySettings?.restrictExternalLinks]);
 
   const handleMarkDownloaded = (id) => {
     setDownloadedIds(markResourceDownloaded(id));
@@ -96,19 +133,25 @@ export function OfflineLibrary() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <select
-            aria-label="Filter resources by learning level"
-            value={selectedLevel}
-            onChange={(e) => setSelectedLevel(e.target.value)}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm"
-          >
-            <option value="All">All Levels</option>
-            {LEARNING_LEVELS.map((level) => (
-              <option key={level} value={level}>
-                {level}
-              </option>
-            ))}
-          </select>
+          {enforcedLevel ? (
+            <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
+              Assigned Level: {enforcedLevel}
+            </span>
+          ) : (
+            <select
+              aria-label="Filter resources by learning level"
+              value={selectedLevel}
+              onChange={(e) => setSelectedLevel(e.target.value)}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm"
+            >
+              <option value="All">All Levels</option>
+              {LEARNING_LEVELS.map((level) => (
+                <option key={level} value={level}>
+                  {level}
+                </option>
+              ))}
+            </select>
+          )}
           <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">
             {dataSource === 'supabase' ? 'Live Supabase' : 'Mock Preview'}
           </span>
@@ -131,7 +174,7 @@ export function OfflineLibrary() {
       {!resources.length ? (
         <EmptyState
           title="No resources found"
-          description="Try selecting a different learning level."
+          description="No study resources are available for your current level and safety settings."
         />
       ) : (
         <div className="grid gap-6 md:grid-cols-2">

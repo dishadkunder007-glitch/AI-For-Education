@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import AppRoutes from '../../src/routes/AppRoutes';
+import { SharedAuthContext } from '../../src/hooks/useAuth';
 import {
   clearPendingAttempts,
   getPendingAttempts,
@@ -85,5 +86,31 @@ describe('studentFlow integration', () => {
       /formal assessments require an internet connection/i
     );
     expect(getPendingAttempts()).toHaveLength(0);
+  });
+
+  it('enforces assigned learningLevel for authenticated students in quizzes and offline library', async () => {
+    const studentAuth = {
+      user: { id: 'stu-1', learningLevel: 'Primary' },
+      role: 'student',
+      isAuthenticated: true,
+      isLoading: false,
+    };
+
+    render(
+      React.createElement(
+        SharedAuthContext.Provider,
+        { value: studentAuth },
+        React.createElement(
+          MemoryRouter,
+          { initialEntries: ['/assessment/student'] },
+          React.createElement(AppRoutes)
+        )
+      )
+    );
+
+    expect(await screen.findByText(/assigned level: primary/i)).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: /filter by learning level/i })).toBeNull();
+    expect(screen.getByText(/fractions basics/i)).toBeInTheDocument();
+    expect(screen.queryByText(/newton’s laws rapid fire/i)).toBeNull();
   });
 });

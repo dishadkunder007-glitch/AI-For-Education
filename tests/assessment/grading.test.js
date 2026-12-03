@@ -48,6 +48,12 @@ describe('gradingService', () => {
       aiAdapter,
     });
     expect(aiResult).toEqual({ explanation: 'AI explanation.', source: 'ai' });
+    expect(aiAdapter.explainAnswer).toHaveBeenCalledWith(
+      expect.objectContaining({
+        learningLevel: 'Primary',
+        safeContentFilterEnabled: true,
+      })
+    );
 
     const failingAdapter = {
       explainAnswer: vi.fn().mockRejectedValue(new Error('Service down')),

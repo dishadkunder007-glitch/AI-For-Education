@@ -83,20 +83,92 @@ export async function fetchStudentProgress(studentId) {
   };
 }
 
+/**
+ * Aggregates student `topic_progress` rows by `(subject, topic)` for faculty cohort views.
+ */
+export function aggregateFacultyTopicProgress(rows = []) {
+  const groups = new Map();
+
+  for (const row of rows) {
+    const subject = row.subject || 'General';
+    const topic = row.topic || 'General';
+    const key = `${subject}::${topic}`;
+    const score = Number(row.mastery_score ?? row.masteryScore) || 0;
+    const attempts = Number(row.attempts_count ?? row.attemptsCount) || 0;
+
+    if (!groups.has(key)) {
+      groups.set(key, {
+        id: key,
+        subject,
+        topic,
+        totalScore: 0,
+        studentCount: 0,
+        attemptsCount: 0,
+      });
+    }
+
+    const entry = groups.get(key);
+    entry.totalScore += score;
+    entry.studentCount += 1;
+    entry.attemptsCount += attempts;
+  }
+
+  return Array.from(groups.values()).map((entry) => ({
+    id: entry.id,
+    subject: entry.subject,
+    topic: entry.topic,
+    masteryScore: Math.round((entry.totalScore / entry.studentCount) * 10) / 10,
+    attemptsCount: entry.attemptsCount,
+  }));
+}
+
+/**
+ * Builds a cohort score trend from submitted `quiz_attempts` rows, grouped by submission date.
+ */
+export function buildCohortScoreTrend(attempts = []) {
+  if (!attempts.length) return [];
+  const byDate = new Map();
+
+  for (const attempt of attempts) {
+    const label = attempt.submitted_at
+      ? new Date(attempt.submitted_at).toLocaleDateString()
+      : 'Session';
+    const score = Number(attempt.percentage) || 0;
+
+    if (!byDate.has(label)) {
+      byDate.set(label, { label, total: 0, count: 0 });
+    }
+    const entry = byDate.get(label);
+    entry.total += score;
+    entry.count += 1;
+  }
+
+  return Array.from(byDate.values()).map((entry) => ({
+    label: entry.label,
+    score: Math.round((entry.total / entry.count) * 10) / 10,
+  }));
+}
+
 export async function fetchFacultyAnalytics() {
   if (isSupabaseConfigured && supabase) {
-    const { data, error } = await supabase.from('topic_progress').select('*');
-    if (error) throw error;
-    const topics = (data || []).map((row) => ({
-      id: row.id,
-      subject: row.subject,
-      topic: row.topic,
-      masteryScore: Number(row.mastery_score),
-      attemptsCount: row.attempts_count,
-    }));
+    const [progressRes, attemptsRes] = await Promise.all([
+      supabase.from('topic_progress').select('*'),
+      supabase
+        .from('quiz_attempts')
+        .select('id, percentage, submitted_at, status')
+        .eq('status', 'submitted')
+        .order('submitted_at', { ascending: true }),
+    ]);
+
+    if (progressRes.error) throw progressRes.error;
+    if (attemptsRes.error) throw attemptsRes.error;
+
+    const topics = aggregateFacultyTopicProgress(progressRes.data || []);
+    const trend = buildCohortScoreTrend(attemptsRes.data || []);
+
     return {
       dataSource: 'supabase',
-      trend: MOCK_SCORE_TREND,
+      trend,
       topics,
       weakTopics: identifyWeakTopics(topics),
     };

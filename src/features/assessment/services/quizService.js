@@ -253,8 +253,14 @@ export async function submitQuizAttempt({ attemptId, clientAttemptId, quiz, answ
  * Validates structure before returning to the faculty review screen.
  */
 export async function requestAiQuestions(params, aiAdapter) {
+  const safeParams = {
+    ...params,
+    learningLevel: params?.learningLevel || 'Primary',
+    safeContentFilterEnabled: params?.safeContentFilterEnabled !== false,
+  };
+
   if (typeof aiAdapter?.generateQuestions === 'function') {
-    const raw = await aiAdapter.generateQuestions(params);
+    const raw = await aiAdapter.generateQuestions(safeParams);
     const validation = validateAiQuestionsResponse(raw);
     return {
       dataSource: 'ai_adapter',

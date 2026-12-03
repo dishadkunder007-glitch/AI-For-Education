@@ -1,28 +1,32 @@
 import supabase, { isSupabaseConfigured } from '../../../config/supabaseClient';
+import { normalizeSafetySettings, setMockSafetySettings } from './safetyService';
 
 /**
  * Updates parental control settings via Member 3's Supabase layer when configured,
- * or returns a clearly labeled mock update for local preview.
+ * or updates the shared mock store so student-facing modules reflect changes in local preview.
  */
 export async function updateParentSettings(studentId, settings) {
+  const normalized = normalizeSafetySettings(settings);
+
   if (isSupabaseConfigured && supabase && studentId) {
     const { data, error } = await supabase
       .from('parental_controls')
       .upsert({
         student_id: studentId,
-        learning_level: settings.learningLevel,
-        daily_study_limit_minutes: settings.dailyStudyLimitMinutes,
-        safe_content_filter_enabled: settings.safeContentFilterEnabled,
-        restrict_external_links: settings.restrictExternalLinks,
+        learning_level: normalized.learningLevel,
+        daily_study_limit_minutes: normalized.dailyStudyLimitMinutes,
+        safe_content_filter_enabled: normalized.safeContentFilterEnabled,
+        restrict_external_links: normalized.restrictExternalLinks,
       })
       .select()
       .single();
     if (error) throw error;
-    return { dataSource: 'supabase', settings: data };
+    return { dataSource: 'supabase', settings: normalizeSafetySettings(data) };
   }
 
+  const saved = setMockSafetySettings(studentId, normalized);
   return {
     dataSource: 'mock',
-    settings,
+    settings: saved,
   };
 }

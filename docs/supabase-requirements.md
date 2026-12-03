@@ -68,6 +68,7 @@ Member 4 consumes Member 1's AI service through the `aiAdapter` parameter in `sr
     "subject": "Mathematics",
     "topic": "Fractions",
     "learningLevel": "Primary",
+    "safeContentFilterEnabled": true,
     "count": 5,
     "mode": "standard"
   }
@@ -101,6 +102,7 @@ Member 4 consumes Member 1's AI service through the `aiAdapter` parameter in `sr
     "selectedOptionText": "2/6",
     "correctOptionText": "3/4",
     "learningLevel": "Primary",
+    "safeContentFilterEnabled": true,
     "conceptTag": "Equivalent Fractions"
   }
   ```

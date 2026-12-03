@@ -7,7 +7,7 @@ import { ASSESSMENT_TYPES } from '../utils/quizHelpers';
 /**
  * Displays graded quiz result and practice-mode explanations for incorrect answers.
  */
-export function QuizResult({ result, quiz, aiAdapter }) {
+export function QuizResult({ result, quiz, safetySettings, aiAdapter }) {
   const [explanations, setExplanations] = useState({});
   const isPractice =
     (result?.assessmentType || quiz?.assessmentType) === ASSESSMENT_TYPES.PRACTICE;
@@ -26,7 +26,8 @@ export function QuizResult({ result, quiz, aiAdapter }) {
         const feedback = await getPracticeFeedback({
           question,
           selectedOptionId: item.selectedOptionId,
-          learningLevel: quiz.learningLevel,
+          learningLevel: safetySettings?.learningLevel || quiz.learningLevel,
+          safeContentFilterEnabled: safetySettings?.safeContentFilterEnabled !== false,
           aiAdapter,
         });
         entries[item.questionId] = feedback;
@@ -38,7 +39,7 @@ export function QuizResult({ result, quiz, aiAdapter }) {
     return () => {
       active = false;
     };
-  }, [isPractice, result, quiz, aiAdapter]);
+  }, [isPractice, result, quiz, safetySettings, aiAdapter]);
 
   if (!result) return null;
 

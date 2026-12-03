@@ -62,6 +62,7 @@ export async function getPracticeFeedback({
   question,
   selectedOptionId,
   learningLevel,
+  safeContentFilterEnabled = true,
   aiAdapter,
 }) {
   if (!question) {
@@ -80,6 +81,7 @@ export async function getPracticeFeedback({
         selectedOptionText: selectedText,
         correctOptionText: correctText,
         learningLevel,
+        safeContentFilterEnabled: safeContentFilterEnabled !== false,
         conceptTag: question.conceptTag || '',
       });
 
