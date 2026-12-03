@@ -84,9 +84,10 @@ class ProfileService:
             updates["date_of_birth"] = updates["date_of_birth"].isoformat()
         if not updates:
             return self.get_profile(user_id)
-        # Never allow client updates to role or account_status
+        # Never allow client updates to role, account_status, or email
         updates.pop("role", None)
         updates.pop("account_status", None)
+        updates.pop("email", None)
         self.profiles.update_by_id(user_id, updates)
         return self.get_profile(user_id)
 

@@ -121,7 +121,7 @@ class AnswerSubmissionItem(BaseModel):
 class AssessmentSubmitRequest(BaseModel):
     result_id: Optional[UUID] = None
     time_taken_seconds: Optional[int] = Field(default=None, ge=0)
-    answers: List[AnswerSubmissionItem] = Field(min_length=1)
+    answers: List[AnswerSubmissionItem] = Field(default_factory=list)
 
 
 class QuestionGradedFeedback(BaseModel):

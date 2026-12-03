@@ -1,6 +1,7 @@
 """FastAPI application factory, CORS, exception handling, and health endpoints."""
 
 from fastapi import Depends, FastAPI, HTTPException, Request, status
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -54,7 +55,10 @@ def create_app() -> FastAPI:
                 "error": {
                     "code": "REQUEST_VALIDATION_ERROR",
                     "message": "Invalid request payload or query parameters.",
-                    "details": exc.errors(),
+                    "details": jsonable_encoder(
+                        exc.errors(),
+                        custom_encoder={Exception: lambda err: str(err)},
+                    ),
                 },
             },
         )

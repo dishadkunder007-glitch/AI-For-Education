@@ -33,6 +33,32 @@ def _get_auth_service(
     return AuthService(settings=settings, supabase_manager=supabase_manager)
 
 
+def _build_student_register_response(
+    payload: StudentRegisterRequest,
+    auth_service: AuthService,
+) -> APIResponse[AuthSessionResponse]:
+    session_data = auth_service.register_student(payload)
+    msg = (
+        "Student registered. Please verify your email before logging in."
+        if session_data.requires_email_verification
+        else "Student registered successfully."
+    )
+    return APIResponse(message=msg, data=session_data)
+
+
+@router.post(
+    "/register",
+    response_model=APIResponse[AuthSessionResponse],
+    status_code=status.HTTP_201_CREATED,
+    summary="Register a Student account",
+)
+def register(
+    payload: StudentRegisterRequest,
+    auth_service: AuthService = Depends(_get_auth_service),
+) -> APIResponse[AuthSessionResponse]:
+    return _build_student_register_response(payload, auth_service)
+
+
 @router.post(
     "/register/student",
     response_model=APIResponse[AuthSessionResponse],
@@ -43,13 +69,7 @@ def register_student(
     payload: StudentRegisterRequest,
     auth_service: AuthService = Depends(_get_auth_service),
 ) -> APIResponse[AuthSessionResponse]:
-    session_data = auth_service.register_student(payload)
-    msg = (
-        "Student registered. Please verify your email before logging in."
-        if session_data.requires_email_verification
-        else "Student registered successfully."
-    )
-    return APIResponse(message=msg, data=session_data)
+    return _build_student_register_response(payload, auth_service)
 
 
 @router.post(
@@ -134,6 +154,11 @@ def get_me(current_user: AuthenticatedUser = Depends(get_current_user)) -> APIRe
     response_model=MessageResponse,
     summary="Send Supabase password recovery email",
 )
+@router.post(
+    "/forgot-password",
+    response_model=MessageResponse,
+    summary="Request password reset instructions via email",
+)
 def password_recovery(
     payload: PasswordRecoveryRequest,
     auth_service: AuthService = Depends(_get_auth_service),
@@ -148,6 +173,11 @@ def password_recovery(
     "/password-reset",
     response_model=MessageResponse,
     summary="Reset password using an authenticated recovery access token",
+)
+@router.post(
+    "/reset-password",
+    response_model=MessageResponse,
+    summary="Reset password for the authenticated recovery session",
 )
 def password_reset(
     payload: PasswordResetRequest,

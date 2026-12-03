@@ -13,7 +13,12 @@ class AssessmentRepository(BaseRepository):
         self,
         *,
         education_level_id: Optional[UUID] = None,
+        education_level_ids: Optional[List[str]] = None,
+        board_id: Optional[UUID] = None,
+        stream_id: Optional[UUID] = None,
         subject_id: Optional[UUID] = None,
+        chapter_id: Optional[UUID] = None,
+        topic_id: Optional[UUID] = None,
         quiz_level: Optional[str] = None,
         quiz_mode: Optional[str] = None,
         is_mock_exam: Optional[bool] = None,
@@ -21,25 +26,33 @@ class AssessmentRepository(BaseRepository):
         page: int = 1,
         page_size: int = 20,
     ) -> Tuple[List[Dict[str, Any]], Optional[int]]:
-        filters: Dict[str, Any] = {}
+        if education_level_ids is not None and not education_level_id and not education_level_ids:
+            return [], 0
+
+        query = self.client.table(self.table_name).select("*", count="exact")
+        if education_level_id:
+            query = query.eq("education_level_id", str(education_level_id))
+        elif education_level_ids:
+            query = query.in_("education_level_id", education_level_ids)
+
         for key, value in (
-            ("education_level_id", education_level_id),
+            ("board_id", board_id),
+            ("stream_id", stream_id),
             ("subject_id", subject_id),
+            ("chapter_id", chapter_id),
+            ("topic_id", topic_id),
             ("quiz_level", quiz_level),
             ("quiz_mode", quiz_mode),
             ("is_mock_exam", is_mock_exam),
             ("publication_status", publication_status),
         ):
             if value is not None:
-                filters[key] = value
-        return self.list_rows(
-            filters=filters,
-            order_by="created_at",
-            desc=True,
-            page=page,
-            page_size=page_size,
-            count_exact=True,
-        )
+                query = query.eq(key, str(value) if isinstance(value, UUID) else value)
+
+        offset = (page - 1) * page_size
+        query = query.order("created_at", desc=True).range(offset, offset + page_size - 1)
+        resp = self._execute(query, f"listing {self.table_name}")
+        return list(resp.data or []), getattr(resp, "count", None)
 
 
 class QuestionRepository(BaseRepository):
@@ -93,6 +106,14 @@ class AssessmentResultRepository(BaseRepository):
 
 class StudentAnswerRepository(BaseRepository):
     table_name = "student_answers"
+
+    def list_for_result(self, result_id: UUID | str) -> List[Dict[str, Any]]:
+        rows, _ = self.list_rows(
+            filters={"result_id": str(result_id)},
+            order_by="answered_at",
+            page_size=200,
+        )
+        return rows
 
     def bulk_upsert(self, rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         if not rows:

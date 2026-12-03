@@ -18,6 +18,12 @@ class LessonProgressUpdateRequest(BaseModel):
     time_spent_seconds: int = Field(default=0, ge=0)
 
 
+class TopicProgressUpdateRequest(BaseModel):
+    status: ProgressStatus = ProgressStatus.COMPLETED
+    completion_percent: float = Field(default=100.0, ge=0, le=100)
+    time_spent_seconds: int = Field(default=0, ge=0)
+
+
 class LearningProgressResponse(BaseModel):
     id: UUID
     student_id: UUID
@@ -47,10 +53,28 @@ class TopicMasteryResponse(BaseModel):
 
 class SubjectProgressSummary(BaseModel):
     subject_id: Optional[UUID] = None
-    total_materials_tracked: int
-    completed_materials: int
-    average_completion_percent: float
-    total_time_spent_seconds: int
+    subject_name: Optional[str] = None
+    total_materials_tracked: int = 0
+    completed_materials: int = 0
+    total_topics_tracked: int = 0
+    completed_topics: int = 0
+    average_completion_percent: float = 0.0
+    total_time_spent_seconds: int = 0
+    weak_topics_count: int = 0
+    average_mastery_score: float = 0.0
+
+
+class SubjectProgressDetailResponse(BaseModel):
+    student_id: UUID
+    subject_id: UUID
+    subject_name: str
+    summary: SubjectProgressSummary
+    chapters_count: int = 0
+    total_topics: int = 0
+    completed_topics: int = 0
+    topic_progress: List[LearningProgressResponse] = Field(default_factory=list)
+    lesson_progress: List[LearningProgressResponse] = Field(default_factory=list)
+    topic_mastery: List[TopicMasteryResponse] = Field(default_factory=list)
 
 
 class ActivityLogCreateRequest(BaseModel):
@@ -86,6 +110,9 @@ class AIRecommendationResponse(BaseModel):
 
 class StudentProgressDashboardResponse(BaseModel):
     student_id: UUID
+    total_subjects: int = 0
+    completed_topics_count: int = 0
+    topics_in_progress_count: int = 0
     overall_completion_percent: float
     completed_lessons_count: int
     total_assessments_completed: int

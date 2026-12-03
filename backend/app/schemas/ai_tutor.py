@@ -1,5 +1,6 @@
 """AI Tutor integration contract and safety moderation schemas."""
 
+from datetime import datetime
 from typing import List, Optional
 from uuid import UUID
 
@@ -46,3 +47,18 @@ class AITutorResponse(BaseModel):
     safety_checked: bool = True
     provider_connected: bool = True
     suggested_follow_ups: List[str] = Field(default_factory=list)
+
+
+class AITutorHistoryItem(BaseModel):
+    id: UUID
+    student_id: UUID
+    education_level_id: Optional[UUID] = None
+    subject_id: Optional[UUID] = None
+    topic_id: Optional[UUID] = None
+    language: str = "en"
+    question_text: str
+    response_text: Optional[str] = None
+    safety_flagged: bool = False
+    safety_reason: Optional[str] = None
+    provider_status: str = "pending"
+    created_at: Optional[datetime] = None

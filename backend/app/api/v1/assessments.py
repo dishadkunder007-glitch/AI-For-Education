@@ -14,7 +14,7 @@ from app.api.dependencies import (
 )
 from app.core.config import Settings, get_settings
 from app.database.supabase import SupabaseClientManager, get_supabase_manager
-from app.models.enums import QuizLevel, QuizMode
+from app.models.enums import ExperienceGroup, QuizLevel, QuizMode
 from app.schemas.assessment import (
     AssessmentAttemptStartResponse,
     AssessmentResponse,
@@ -43,11 +43,16 @@ def _get_assessment_service(
 @router.get(
     "",
     response_model=PaginatedResponse[AssessmentResponse],
-    summary="List published quizzes and mock exams filtered by level, subject, and mode",
+    summary="List published quizzes and mock exams filtered by level, experience group, stream, subject, chapter, topic, and mode",
 )
 def list_assessments(
     education_level_id: Optional[UUID] = Query(default=None),
+    experience_group: Optional[ExperienceGroup] = Query(default=None),
+    board_id: Optional[UUID] = Query(default=None),
+    stream_id: Optional[UUID] = Query(default=None),
     subject_id: Optional[UUID] = Query(default=None),
+    chapter_id: Optional[UUID] = Query(default=None),
+    topic_id: Optional[UUID] = Query(default=None),
     quiz_level: Optional[QuizLevel] = Query(default=None),
     quiz_mode: Optional[QuizMode] = Query(default=None),
     is_mock_exam: Optional[bool] = Query(default=None),
@@ -59,7 +64,12 @@ def list_assessments(
     items, total = AssessmentService(client).list_assessments(
         viewer_role=optional_user.role if optional_user else None,
         education_level_id=education_level_id,
+        experience_group=experience_group,
+        board_id=board_id,
+        stream_id=stream_id,
         subject_id=subject_id,
+        chapter_id=chapter_id,
+        topic_id=topic_id,
         quiz_level=quiz_level,
         quiz_mode=quiz_mode,
         is_mock_exam=is_mock_exam,
@@ -87,6 +97,22 @@ def list_my_results(
         assessment_id=assessment_id,
     )
     return APIResponse(data=results)
+
+
+@router.get(
+    "/results/{result_id}",
+    response_model=APIResponse[AssessmentResultResponse],
+    summary="Get an individual assessment result owned by the authenticated student",
+)
+def get_my_assessment_result(
+    result_id: UUID,
+    current_user: AuthenticatedUser = Depends(require_student),
+    user_client=Depends(get_user_supabase_client),
+    settings: Settings = Depends(get_settings),
+    supabase_manager: SupabaseClientManager = Depends(get_supabase_manager),
+) -> APIResponse[AssessmentResultResponse]:
+    service = _get_assessment_service(user_client, settings, supabase_manager)
+    return APIResponse(data=service.get_my_result(current_user.user_id, result_id))
 
 
 @router.get(

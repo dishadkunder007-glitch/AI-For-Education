@@ -19,6 +19,7 @@ from app.repositories.education_repo import (
     SubjectRepository,
     TopicRepository,
 )
+from app.repositories.parent_repo import ParentConsentRepository
 from app.repositories.profile_repo import ProfileRepository
 from app.repositories.progress_repo import (
     AITutorInteractionRepository,
@@ -27,6 +28,7 @@ from app.repositories.progress_repo import (
 )
 from app.schemas.ai_tutor import (
     AITutorContextPayload,
+    AITutorHistoryItem,
     AITutorQueryRequest,
     AITutorResponse,
     SafetyCheckResult,
@@ -88,8 +90,22 @@ class AITutorService:
         self.subjects = SubjectRepository(user_client)
         self.topics = TopicRepository(user_client)
         self.mastery = TopicMasteryRepository(user_client)
+        self.consents = ParentConsentRepository(user_client)
         self.interactions = AITutorInteractionRepository(self.admin_client)
         self.activities = UserActivityRepository(self.admin_client)
+
+    def _can_store_history(self, student_id: UUID | str) -> bool:
+        rows, _ = self.consents.list_rows(
+            filters={"student_id": str(student_id), "consent_type": "ai_tutor_usage"},
+            page_size=20,
+        )
+        return not any(r.get("consent_status") == "revoked" for r in rows)
+
+    def list_history(self, student_id: UUID | str, *, limit: int = 20) -> List[AITutorHistoryItem]:
+        if not self._can_store_history(student_id):
+            return []
+        rows = self.interactions.list_for_student(student_id, limit=limit)
+        return [AITutorHistoryItem(**row) for row in rows]
 
     def build_student_context(
         self,
@@ -147,19 +163,22 @@ class AITutorService:
         safety = check_prompt_safety(payload.question)
         context = self.build_student_context(student_id, payload)
 
+        can_store = self._can_store_history(student_id)
+
         if not safety.allowed:
-            self.interactions.insert_one(
-                {
-                    "student_id": str(student_id),
-                    "subject_id": str(payload.subject_id) if payload.subject_id else None,
-                    "topic_id": str(payload.topic_id) if payload.topic_id else None,
-                    "language": context.preferred_language,
-                    "question_text": payload.question,
-                    "safety_flagged": True,
-                    "safety_reason": safety.reason,
-                    "provider_status": "blocked_by_safety_filter",
-                }
-            )
+            if can_store:
+                self.interactions.insert_one(
+                    {
+                        "student_id": str(student_id),
+                        "subject_id": str(payload.subject_id) if payload.subject_id else None,
+                        "topic_id": str(payload.topic_id) if payload.topic_id else None,
+                        "language": context.preferred_language,
+                        "question_text": payload.question,
+                        "safety_flagged": True,
+                        "safety_reason": safety.reason,
+                        "provider_status": "blocked_by_safety_filter",
+                    }
+                )
             raise ValidationError(safety.reason or "Question blocked by safety moderation.")
 
         if not self.settings.is_ai_configured:
@@ -184,6 +203,12 @@ class AITutorService:
                 headers=headers,
                 timeout=self.settings.AI_SERVICE_TIMEOUT_SECONDS,
             )
+        except httpx.TimeoutException as exc:
+            raise ExternalServiceError(
+                "AI Tutor service timed out. Please try again.",
+                status_code=504,
+                error_code="AI_SERVICE_TIMEOUT",
+            ) from exc
         except httpx.HTTPError as exc:
             raise ExternalServiceError("Unable to reach configured AI Tutor service.") from exc
 
@@ -197,30 +222,32 @@ class AITutorService:
         if not answer or not isinstance(answer, str):
             raise ExternalServiceError("AI Tutor service response missing 'answer' field.")
 
-        saved = self.interactions.insert_one(
-            {
-                "student_id": str(student_id),
-                "subject_id": str(payload.subject_id) if payload.subject_id else None,
-                "topic_id": str(payload.topic_id) if payload.topic_id else None,
-                "language": context.preferred_language,
-                "question_text": payload.question,
-                "response_text": answer,
-                "safety_flagged": False,
-                "provider_status": "answered",
-            }
-        )
+        saved: Optional[dict[str, Any]] = None
+        if can_store:
+            saved = self.interactions.insert_one(
+                {
+                    "student_id": str(student_id),
+                    "subject_id": str(payload.subject_id) if payload.subject_id else None,
+                    "topic_id": str(payload.topic_id) if payload.topic_id else None,
+                    "language": context.preferred_language,
+                    "question_text": payload.question,
+                    "response_text": answer,
+                    "safety_flagged": False,
+                    "provider_status": "answered",
+                }
+            )
         self.activities.insert_one(
             {
                 "user_id": str(student_id),
                 "activity_type": "ai_tutor_asked",
                 "entity_type": "ai_tutor_interaction",
-                "entity_id": saved.get("id"),
+                "entity_id": saved.get("id") if saved else None,
                 "metadata": {"language": context.preferred_language},
             }
         )
 
         return AITutorResponse(
-            interaction_id=saved.get("id"),
+            interaction_id=saved.get("id") if saved else None,
             answer=answer,
             context_used=context,
             safety_checked=True,

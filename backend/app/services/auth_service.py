@@ -307,8 +307,15 @@ class AuthService:
         if not user or not session or not getattr(session, "access_token", None):
             raise AuthenticationError("Unable to refresh session.")
 
+        user_id = str(user.id)
         user_client = self.supabase_manager.get_user_client(session.access_token)
-        profile = ProfileRepository(user_client).get_by_id(str(user.id))
+        profile = ProfileRepository(user_client).get_by_id(user_id)
+        if not profile and self.settings.has_supabase_secret_key:
+            admin_client = self.supabase_manager.get_admin_client()
+            profile = ProfileRepository(admin_client).get_by_id(user_id)
+        if profile and profile.get("account_status") == AccountStatus.SUSPENDED.value:
+            raise AuthorizationError("This account is currently suspended. Contact an administrator.")
+
         auth_user = self._build_auth_user(
             user,
             profile,

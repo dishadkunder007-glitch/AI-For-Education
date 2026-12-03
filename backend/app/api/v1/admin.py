@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, File, Form, Query, UploadFile, status
 from app.api.dependencies import AuthenticatedUser, get_admin_supabase_client, require_admin
 from app.core.config import Settings, get_settings
 from app.database.supabase import SupabaseClientManager, get_supabase_manager
-from app.models.enums import AccountStatus, PublicationStatus, UserRole
+from app.models.enums import AccountStatus, ExperienceGroup, PublicationStatus, ResourceType, UserRole
 from app.schemas.admin import (
     AdminResourceApprovalRequest,
     AdminUserRoleUpdateRequest,
@@ -46,6 +46,9 @@ from app.schemas.resource import (
     LearningMaterialCreateRequest,
     LearningMaterialResponse,
     LearningMaterialUpdateRequest,
+    ResourceCategoryCreateRequest,
+    ResourceCategoryResponse,
+    ResourceCategoryUpdateRequest,
     StorageUploadResponse,
 )
 from app.services.admin_service import AdminService
@@ -191,9 +194,63 @@ def create_topic(payload: TopicCreateRequest, admin_client=Depends(get_admin_sup
     return APIResponse(message="Topic created.", data=AdminService(admin_client).create_topic(payload))
 
 
+@router.get("/resource-categories", response_model=APIResponse[List[ResourceCategoryResponse]])
+def admin_list_resource_categories(
+    experience_group: Optional[ExperienceGroup] = Query(default=None),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=100, ge=1, le=100),
+    admin_client=Depends(get_admin_supabase_client),
+):
+    items = AdminService(admin_client).list_resource_categories(
+        experience_group=experience_group.value if experience_group else None,
+        page=page,
+        page_size=page_size,
+    )
+    return APIResponse(data=items)
+
+
+@router.post(
+    "/resource-categories",
+    response_model=APIResponse[ResourceCategoryResponse],
+    status_code=status.HTTP_201_CREATED,
+)
+def admin_create_resource_category(
+    payload: ResourceCategoryCreateRequest,
+    admin_client=Depends(get_admin_supabase_client),
+):
+    created = AdminService(admin_client).create_resource_category(payload)
+    return APIResponse(message="Resource category created.", data=created)
+
+
+@router.patch("/resource-categories/{category_id}", response_model=APIResponse[ResourceCategoryResponse])
+def admin_update_resource_category(
+    category_id: UUID,
+    payload: ResourceCategoryUpdateRequest,
+    admin_client=Depends(get_admin_supabase_client),
+):
+    updated = AdminService(admin_client).update_resource_category(category_id, payload)
+    return APIResponse(message="Resource category updated.", data=updated)
+
+
+@router.delete("/resource-categories/{category_id}", response_model=MessageResponse)
+def admin_delete_resource_category(
+    category_id: UUID,
+    admin_client=Depends(get_admin_supabase_client),
+):
+    AdminService(admin_client).delete_resource_category(category_id)
+    return MessageResponse(message="Resource category deleted.")
+
+
 @router.get("/resources", response_model=PaginatedResponse[LearningMaterialResponse])
 def admin_list_resources(
     publication_status: Optional[PublicationStatus] = Query(default=None),
+    education_level_id: Optional[UUID] = Query(default=None),
+    subject_id: Optional[UUID] = Query(default=None),
+    chapter_id: Optional[UUID] = Query(default=None),
+    topic_id: Optional[UUID] = Query(default=None),
+    category_id: Optional[UUID] = Query(default=None),
+    resource_type: Optional[ResourceType] = Query(default=None),
+    q: Optional[str] = Query(default=None, min_length=1, max_length=100),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
     admin_client=Depends(get_admin_supabase_client),
@@ -201,10 +258,26 @@ def admin_list_resources(
     items, total = ResourceService(admin_client).list_materials(
         viewer_role=UserRole.ADMIN,
         publication_status=publication_status,
+        education_level_id=education_level_id,
+        subject_id=subject_id,
+        chapter_id=chapter_id,
+        topic_id=topic_id,
+        category_id=category_id,
+        resource_type=resource_type.value if resource_type else None,
+        search_query=q,
         page=page,
         page_size=page_size,
     )
     return PaginatedResponse(items=items, meta=PaginationMeta(page=page, page_size=page_size, total=total))
+
+
+@router.get("/resources/{material_id}", response_model=APIResponse[LearningMaterialResponse])
+def admin_get_resource(
+    material_id: UUID,
+    admin_client=Depends(get_admin_supabase_client),
+):
+    material = ResourceService(admin_client).get_material(material_id, viewer_role=UserRole.ADMIN)
+    return APIResponse(data=material)
 
 
 @router.post("/resources", response_model=APIResponse[LearningMaterialResponse], status_code=status.HTTP_201_CREATED)
@@ -241,6 +314,48 @@ def admin_approve_resource(
 ):
     updated = AdminService(admin_client).approve_material(current_admin.user_id, material_id, payload)
     return APIResponse(message="Resource publication status updated.", data=updated)
+
+
+@router.patch("/resources/{material_id}/publish", response_model=APIResponse[LearningMaterialResponse])
+def admin_publish_resource(
+    material_id: UUID,
+    current_admin: AuthenticatedUser = Depends(require_admin),
+    admin_client=Depends(get_admin_supabase_client),
+):
+    updated = AdminService(admin_client).approve_material(
+        current_admin.user_id,
+        material_id,
+        AdminResourceApprovalRequest(publication_status=PublicationStatus.PUBLISHED),
+    )
+    return APIResponse(message="Learning resource published.", data=updated)
+
+
+@router.patch("/resources/{material_id}/unpublish", response_model=APIResponse[LearningMaterialResponse])
+def admin_unpublish_resource(
+    material_id: UUID,
+    current_admin: AuthenticatedUser = Depends(require_admin),
+    admin_client=Depends(get_admin_supabase_client),
+):
+    updated = AdminService(admin_client).approve_material(
+        current_admin.user_id,
+        material_id,
+        AdminResourceApprovalRequest(publication_status=PublicationStatus.DRAFT),
+    )
+    return APIResponse(message="Learning resource unpublished.", data=updated)
+
+
+@router.patch("/resources/{material_id}/archive", response_model=APIResponse[LearningMaterialResponse])
+def admin_archive_resource(
+    material_id: UUID,
+    current_admin: AuthenticatedUser = Depends(require_admin),
+    admin_client=Depends(get_admin_supabase_client),
+):
+    updated = AdminService(admin_client).approve_material(
+        current_admin.user_id,
+        material_id,
+        AdminResourceApprovalRequest(publication_status=PublicationStatus.ARCHIVED),
+    )
+    return APIResponse(message="Learning resource archived.", data=updated)
 
 
 @router.delete("/resources/{material_id}", response_model=MessageResponse)

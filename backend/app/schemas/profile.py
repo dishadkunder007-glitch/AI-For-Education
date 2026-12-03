@@ -4,9 +4,11 @@ from datetime import date, datetime
 from typing import Any, Dict, List, Optional
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
+from app.core.exceptions import ValidationError
 from app.models.enums import AccountStatus, ExperienceGroup, UserRole
+from app.services.storage_service import sanitize_storage_path
 
 
 class ProfileResponse(BaseModel):
@@ -37,6 +39,29 @@ class ProfileUpdateRequest(BaseModel):
     age_range: Optional[str] = Field(default=None, max_length=32)
     preferred_language: Optional[str] = Field(default=None, min_length=2, max_length=16)
     avatar_path: Optional[str] = Field(default=None, max_length=300)
+
+    @field_validator("full_name")
+    @classmethod
+    def _clean_full_name(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        cleaned = v.strip()
+        if len(cleaned) < 2:
+            raise ValueError("Full name must be at least 2 characters.")
+        return cleaned
+
+    @field_validator("avatar_path")
+    @classmethod
+    def _validate_avatar_path(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        cleaned = v.strip()
+        if not cleaned:
+            return None
+        try:
+            return sanitize_storage_path(cleaned)
+        except ValidationError as exc:
+            raise ValueError(exc.message) from exc
 
 
 class StudentAcademicUpdateRequest(BaseModel):

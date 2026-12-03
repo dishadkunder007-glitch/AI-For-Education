@@ -1,6 +1,6 @@
 """Repositories for learning progress, topic mastery, recommendations, and activity."""
 
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 from uuid import UUID
 
 from app.repositories.base import BaseRepository
@@ -9,9 +9,17 @@ from app.repositories.base import BaseRepository
 class LearningProgressRepository(BaseRepository):
     table_name = "learning_progress"
 
-    def list_for_student(self, student_id: UUID | str) -> List[Dict[str, Any]]:
+    def list_for_student(
+        self,
+        student_id: UUID | str,
+        *,
+        subject_id: Optional[UUID | str] = None,
+    ) -> List[Dict[str, Any]]:
+        filters: Dict[str, Any] = {"student_id": str(student_id)}
+        if subject_id is not None:
+            filters["subject_id"] = str(subject_id)
         rows, _ = self.list_rows(
-            filters={"student_id": str(student_id)},
+            filters=filters,
             order_by="last_accessed_at",
             desc=True,
             page_size=200,
@@ -26,6 +34,23 @@ class LearningProgressRepository(BaseRepository):
         resp = self._execute(query, "upserting learning progress")
         rows = resp.data or []
         return rows[0] if rows else payload
+
+    def upsert_topic_progress(
+        self,
+        student_id: UUID | str,
+        topic_id: UUID | str,
+        payload: Dict[str, Any],
+    ) -> Dict[str, Any]:
+        # Match existing topic-only row (material_id IS NULL) without requiring
+        # an ON CONFLICT partial index on pre-005 databases.
+        existing_rows, _ = self.list_rows(
+            filters={"student_id": str(student_id), "topic_id": str(topic_id)},
+            page_size=20,
+        )
+        topic_only = [row for row in existing_rows if row.get("material_id") is None]
+        if topic_only:
+            return self.update_by_id(topic_only[0]["id"], payload)
+        return self.insert_one(payload)
 
 
 class TopicMasteryRepository(BaseRepository):

@@ -7,7 +7,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from uuid import UUID
 
 from app.core.exceptions import AuthorizationError, ConflictError, NotFoundError, ValidationError
-from app.models.enums import PublicationStatus, QuestionType, QuizLevel, QuizMode, UserRole
+from app.models.enums import ExperienceGroup, PublicationStatus, QuestionType, QuizLevel, QuizMode, UserRole
 from app.repositories.assessment_repo import (
     AnswerOptionRepository,
     AssessmentRepository,
@@ -15,6 +15,7 @@ from app.repositories.assessment_repo import (
     QuestionRepository,
     StudentAnswerRepository,
 )
+from app.repositories.education_repo import EducationLevelRepository
 from app.repositories.progress_repo import (
     AIRecommendationRepository,
     TopicMasteryRepository,
@@ -40,6 +41,7 @@ class AssessmentService:
     def __init__(self, user_client: Any, admin_client: Optional[Any] = None) -> None:
         self.user_client = user_client
         self.admin_client = admin_client or user_client
+        self.levels = EducationLevelRepository(user_client)
         self.assessments = AssessmentRepository(user_client)
         self.admin_assessments = AssessmentRepository(self.admin_client)
         self.questions = QuestionRepository(self.admin_client)
@@ -55,7 +57,12 @@ class AssessmentService:
         *,
         viewer_role: Optional[UserRole] = None,
         education_level_id: Optional[UUID] = None,
+        experience_group: Optional[ExperienceGroup] = None,
+        board_id: Optional[UUID] = None,
+        stream_id: Optional[UUID] = None,
         subject_id: Optional[UUID] = None,
+        chapter_id: Optional[UUID] = None,
+        topic_id: Optional[UUID] = None,
         quiz_level: Optional[QuizLevel] = None,
         quiz_mode: Optional[QuizMode] = None,
         is_mock_exam: Optional[bool] = None,
@@ -67,9 +74,23 @@ class AssessmentService:
         if viewer_role == UserRole.ADMIN:
             effective_status = publication_status.value if publication_status else None
 
+        level_ids: Optional[List[str]] = None
+        if experience_group is not None:
+            level_ids = [
+                str(lvl["id"])
+                for lvl in self.levels.list_active(experience_group.value, page=1, page_size=100)
+            ]
+            if education_level_id and str(education_level_id) not in level_ids:
+                return [], 0
+
         rows, total = self.assessments.list_filtered(
             education_level_id=education_level_id,
+            education_level_ids=level_ids,
+            board_id=board_id,
+            stream_id=stream_id,
             subject_id=subject_id,
+            chapter_id=chapter_id,
+            topic_id=topic_id,
             quiz_level=quiz_level.value if quiz_level else None,
             quiz_mode=quiz_mode.value if quiz_mode else None,
             is_mock_exam=is_mock_exam,
@@ -228,7 +249,7 @@ class AssessmentService:
             result_row = self.results.get_or_404(payload.result_id, label="Assessment attempt")
             if str(result_row["student_id"]) != str(student_id) or str(result_row["assessment_id"]) != str(assessment_id):
                 raise AuthorizationError("Cannot submit answers to an attempt belonging to another user or assessment.")
-            if result_row.get("status") == "completed":
+            if result_row.get("status") != "in_progress":
                 raise ConflictError("This assessment attempt has already been submitted.")
         else:
             existing_attempts = self.results.list_student_results(student_id, assessment_id=assessment_id)
@@ -249,6 +270,8 @@ class AssessmentService:
             qid = str(ans.question_id)
             if qid not in q_map:
                 raise ValidationError(f"Question {qid} does not belong to this assessment.")
+            if qid in submission_by_q:
+                raise ValidationError(f"Duplicate answer submitted for question {qid}.")
             submission_by_q[qid] = ans
 
         total_score = 0.0
@@ -402,3 +425,29 @@ class AssessmentService:
     ) -> List[AssessmentResultResponse]:
         rows = self.results.list_student_results(student_id, assessment_id=assessment_id)
         return [AssessmentResultResponse(**row) for row in rows]
+
+    def get_my_result(
+        self,
+        student_id: UUID | str,
+        result_id: UUID,
+    ) -> AssessmentResultResponse:
+        row = self.results.get_or_404(result_id, label="Assessment result")
+        if str(row.get("student_id")) != str(student_id):
+            raise AuthorizationError("Cannot view another student's assessment result.")
+
+        feedback: Optional[List[QuestionGradedFeedback]] = None
+        assessment_row = self.assessments.get_by_id(row["assessment_id"])
+        if assessment_row and assessment_row.get("show_answers_after_submit") and row.get("status") == "completed":
+            q_rows = {str(q["id"]): q for q in self.questions.list_for_assessment(row["assessment_id"])}
+            ans_rows = self.answers.list_for_result(result_id)
+            feedback = [
+                QuestionGradedFeedback(
+                    question_id=UUID(str(a["question_id"])),
+                    is_correct=bool(a.get("is_correct")),
+                    points_awarded=float(a.get("points_awarded", 0.0)),
+                    explanation=(q_rows.get(str(a["question_id"])) or {}).get("explanation"),
+                )
+                for a in ans_rows
+            ]
+
+        return AssessmentResultResponse(**row, feedback=feedback)

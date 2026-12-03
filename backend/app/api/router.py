@@ -12,6 +12,7 @@ from app.api.v1 import (
     profiles,
     progress,
     resources,
+    student,
     users,
 )
 
@@ -21,6 +22,7 @@ api_v1_router = APIRouter(prefix="/api/v1")
 api_v1_router.include_router(auth.router)
 api_v1_router.include_router(users.router)
 api_v1_router.include_router(profiles.router)
+api_v1_router.include_router(student.router)
 api_v1_router.include_router(education.router)
 api_v1_router.include_router(parents.router)
 api_v1_router.include_router(resources.router)
