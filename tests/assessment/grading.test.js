@@ -3,6 +3,7 @@ import {
   calculateQuizScore,
   getPracticeFeedback,
 } from '../../src/features/assessment/services/gradingService';
+import { fetchQuizById, fetchQuizzes } from '../../src/features/assessment/services/quizService';
 import {
   ASSESSMENT_TYPES,
   stripAnswerKeysForStudent,
@@ -72,5 +73,25 @@ describe('gradingService', () => {
 
     const safeQuiz = stripAnswerKeysForStudent(formalQuiz);
     expect(safeQuiz.questions[0].correctOptionId).toBeUndefined();
+  });
+
+  it('never returns formal answer keys in student-facing fetchQuizzes or fetchQuizById, while preserving faculty access', async () => {
+    const studentList = await fetchQuizzes({ forStudent: true });
+    const studentFormal = studentList.quizzes.find(
+      (q) => q.assessmentType === ASSESSMENT_TYPES.FORMAL
+    );
+    expect(studentFormal).toBeDefined();
+    studentFormal.questions.forEach((q) => {
+      expect(q.correctOptionId).toBeUndefined();
+    });
+
+    const studentDetail = await fetchQuizById(studentFormal.id, { forStudent: true });
+    studentDetail.quiz.questions.forEach((q) => {
+      expect(q.correctOptionId).toBeUndefined();
+    });
+
+    const facultyList = await fetchQuizzes({ forStudent: false });
+    const facultyFormal = facultyList.quizzes.find((q) => q.id === studentFormal.id);
+    expect(facultyFormal.questions[0].correctOptionId).toBeDefined();
   });
 });

@@ -1,23 +1,33 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Card from '../../../components/common/Card';
 import Button from '../../../components/common/Button';
 import EmptyState from '../../../components/common/EmptyState';
 import ErrorMessage from '../../../components/common/ErrorMessage';
 import Loading from '../../../components/common/Loading';
+import useOnlineStatus from '../../../hooks/useOnlineStatus';
+import { syncPendingAttempts } from '../../offline-resources/services/attemptSyncService';
+import {
+  getPendingAttempts,
+  savePendingAttempt,
+} from '../../offline-resources/services/localStorageService';
 import QuizPlayer from '../components/QuizPlayer';
 import { fetchQuizById, fetchQuizzes, submitQuizAttempt } from '../services/quizService';
-import { LEARNING_LEVELS, QUIZ_STATUSES } from '../utils/quizHelpers';
+import { ASSESSMENT_TYPES, LEARNING_LEVELS, QUIZ_STATUSES } from '../utils/quizHelpers';
 
 export function StudentQuizPage() {
   const navigate = useNavigate();
+  const isOnline = useOnlineStatus();
   const [selectedLevel, setSelectedLevel] = useState('All');
   const [quizzes, setQuizzes] = useState([]);
   const [dataSource, setDataSource] = useState('mock');
   const [activeQuiz, setActiveQuiz] = useState(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [pendingCount, setPendingCount] = useState(() => getPendingAttempts().length);
+  const [queuedNotice, setQueuedNotice] = useState('');
   const [error, setError] = useState('');
+  const isSyncingRef = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -25,6 +35,7 @@ export function StudentQuizPage() {
     fetchQuizzes({
       learningLevel: selectedLevel === 'All' ? undefined : selectedLevel,
       status: QUIZ_STATUSES.PUBLISHED,
+      forStudent: true,
     })
       .then((res) => {
         if (!active) return;
@@ -43,8 +54,36 @@ export function StudentQuizPage() {
     };
   }, [selectedLevel]);
 
+  const syncQueuedPracticeAttempts = useCallback(async () => {
+    if (isSyncingRef.current || !getPendingAttempts().length) return;
+    isSyncingRef.current = true;
+    try {
+      const res = await syncPendingAttempts();
+      setPendingCount(res.remainingCount);
+      if (res.failedCount > 0) {
+        setError(
+          `${res.failedCount} queued practice attempt(s) failed to sync and remain saved locally.`
+        );
+      } else if (res.syncedCount > 0) {
+        setQueuedNotice(`Synced ${res.syncedCount} queued practice attempt(s) to the server.`);
+      }
+    } catch (err) {
+      setError(err.message || 'Failed to sync queued practice attempts.');
+      setPendingCount(getPendingAttempts().length);
+    } finally {
+      isSyncingRef.current = false;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isOnline && pendingCount > 0) {
+      syncQueuedPracticeAttempts();
+    }
+  }, [isOnline, pendingCount, syncQueuedPracticeAttempts]);
+
   const handleStartQuiz = async (quizId) => {
     setError('');
+    setQueuedNotice('');
     try {
       const res = await fetchQuizById(quizId, { forStudent: true });
       setActiveQuiz(res.quiz);
@@ -55,8 +94,39 @@ export function StudentQuizPage() {
 
   const handleSubmit = async (answers) => {
     if (!activeQuiz) return;
-    setSubmitting(true);
     setError('');
+    setQueuedNotice('');
+
+    if (!isOnline) {
+      if (activeQuiz.assessmentType === ASSESSMENT_TYPES.FORMAL) {
+        setError(
+          'Formal assessments require an internet connection and cannot be submitted offline.'
+        );
+        return;
+      }
+
+      const formattedAnswers = Object.entries(answers || {}).map(
+        ([questionId, selectedOptionId]) => ({
+          question_id: questionId,
+          selected_option_id: selectedOptionId,
+        })
+      );
+
+      const updated = savePendingAttempt({
+        quizId: activeQuiz.id,
+        quizTitle: activeQuiz.title,
+        assessmentType: activeQuiz.assessmentType,
+        answers: formattedAnswers,
+      });
+      setPendingCount(updated.length);
+      setQueuedNotice(
+        'Offline mode: practice attempt saved locally and will sync automatically when connectivity returns.'
+      );
+      setActiveQuiz(null);
+      return;
+    }
+
+    setSubmitting(true);
     try {
       const res = await submitQuizAttempt({
         attemptId: `attempt-${Date.now()}`,
@@ -104,6 +174,11 @@ export function StudentQuizPage() {
         </div>
       </header>
 
+      {queuedNotice && (
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">
+          {queuedNotice}
+        </div>
+      )}
       {error && <ErrorMessage message={error} />}
 
       {activeQuiz ? (

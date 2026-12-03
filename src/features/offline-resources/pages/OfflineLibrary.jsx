@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import EmptyState from '../../../components/common/EmptyState';
 import ErrorMessage from '../../../components/common/ErrorMessage';
 import Loading from '../../../components/common/Loading';
+import useOnlineStatus from '../../../hooks/useOnlineStatus';
 import { LEARNING_LEVELS } from '../../assessment/utils/quizHelpers';
 import ConnectionStatus from '../components/ConnectionStatus';
 import ResourceCard from '../components/ResourceCard';
@@ -14,6 +15,7 @@ import {
 import { fetchDownloadableResources } from '../services/resourceService';
 
 export function OfflineLibrary() {
+  const isOnline = useOnlineStatus();
   const [selectedLevel, setSelectedLevel] = useState('All');
   const [resources, setResources] = useState([]);
   const [dataSource, setDataSource] = useState('mock');
@@ -21,7 +23,9 @@ export function OfflineLibrary() {
   const [pendingCount, setPendingCount] = useState(() => getPendingAttempts().length);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
+  const [syncNotice, setSyncNotice] = useState('');
   const [error, setError] = useState('');
+  const isSyncingRef = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -47,18 +51,37 @@ export function OfflineLibrary() {
     setDownloadedIds(markResourceDownloaded(id));
   };
 
-  const handleSync = async () => {
+  const handleSync = useCallback(async () => {
+    if (isSyncingRef.current || !getPendingAttempts().length) return;
+    isSyncingRef.current = true;
     setSyncing(true);
     setError('');
+    setSyncNotice('');
+
     try {
       const res = await syncPendingAttempts();
       setPendingCount(res.remainingCount);
+      if (res.failedCount > 0) {
+        setError(
+          `${res.failedCount} attempt(s) failed to sync and remain queued for retry.`
+        );
+      } else if (res.syncedCount > 0) {
+        setSyncNotice(`Synced ${res.syncedCount} queued practice attempt(s).`);
+      }
     } catch (err) {
       setError(err.message || 'Failed to sync practice attempts.');
+      setPendingCount(getPendingAttempts().length);
     } finally {
+      isSyncingRef.current = false;
       setSyncing(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (isOnline && pendingCount > 0) {
+      handleSync();
+    }
+  }, [isOnline, pendingCount, handleSync]);
 
   if (loading) return <Loading label="Loading offline resource library..." />;
 
@@ -98,6 +121,11 @@ export function OfflineLibrary() {
         isSyncing={syncing}
       />
 
+      {syncNotice && (
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">
+          {syncNotice}
+        </div>
+      )}
       {error && <ErrorMessage message={error} />}
 
       {!resources.length ? (

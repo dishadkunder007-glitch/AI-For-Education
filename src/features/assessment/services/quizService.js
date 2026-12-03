@@ -105,40 +105,50 @@ const MOCK_QUIZZES = [
 
 let mockQuizStore = [...MOCK_QUIZZES];
 
+const STUDENT_QUIZ_LIST_SELECT =
+  'id, title, subject, topic, learning_level, time_limit_seconds, mode, assessment_type, status, created_by, questions(id, quiz_id, prompt, options, concept_tag, order_index, points)';
+
 /**
  * Fetches quizzes. Uses Supabase when configured; otherwise returns clearly marked mock data.
+ * Student-facing requests (`forStudent: true`) never request `correct_option_id` from Supabase.
  */
-export async function fetchQuizzes({ learningLevel, status } = {}) {
+export async function fetchQuizzes({ learningLevel, status, forStudent = true } = {}) {
   if (isSupabaseConfigured && supabase) {
-    let query = supabase.from('quizzes').select('*, questions(*)');
+    const selectColumns = forStudent ? STUDENT_QUIZ_LIST_SELECT : '*, questions(*)';
+    let query = supabase.from('quizzes').select(selectColumns);
     if (learningLevel) query = query.eq('learning_level', learningLevel);
     if (status) query = query.eq('status', status);
 
     const { data, error } = await query;
     if (error) throw error;
-    return { dataSource: 'supabase', quizzes: data || [] };
+    const quizzes = (data || []).map((q) => (forStudent ? stripAnswerKeysForStudent(q) : q));
+    return { dataSource: 'supabase', quizzes };
   }
 
-  const filtered = mockQuizStore.filter((q) => {
-    if (learningLevel && q.learningLevel !== learningLevel) return false;
-    if (status && q.status !== status) return false;
-    return true;
-  });
+  const filtered = mockQuizStore
+    .filter((q) => {
+      if (learningLevel && q.learningLevel !== learningLevel) return false;
+      if (status && q.status !== status) return false;
+      return true;
+    })
+    .map((q) => (forStudent ? stripAnswerKeysForStudent(q) : q));
 
   return { dataSource: 'mock', quizzes: filtered };
 }
 
 /**
- * Fetches a single quiz. Strips answer keys for students on formal assessments.
+ * Fetches a single quiz. Student-facing requests never select `correct_option_id`
+ * from Supabase and also strip answer keys as defense-in-depth.
  */
 export async function fetchQuizById(quizId, { forStudent = true } = {}) {
   let quiz = null;
   let dataSource = 'mock';
 
   if (isSupabaseConfigured && supabase) {
+    const selectColumns = forStudent ? STUDENT_QUIZ_LIST_SELECT : '*, questions(*)';
     const { data, error } = await supabase
       .from('quizzes')
-      .select('*, questions(*)')
+      .select(selectColumns)
       .eq('id', quizId)
       .single();
     if (error) throw error;
@@ -206,7 +216,7 @@ export async function updateQuizStatus(quizId, status) {
  * - Live mode: invokes Member 3's trusted server-side `submit_quiz_attempt` RPC.
  * - Local UI preview mode (no Supabase): runs local mock grading and flags `dataSource: 'mock'`.
  */
-export async function submitQuizAttempt({ attemptId, quiz, answers }) {
+export async function submitQuizAttempt({ attemptId, clientAttemptId, quiz, answers }) {
   if (isSupabaseConfigured && supabase) {
     const formattedAnswers = Object.entries(answers || {}).map(([questionId, selectedOptionId]) => ({
       question_id: questionId,
@@ -215,6 +225,7 @@ export async function submitQuizAttempt({ attemptId, quiz, answers }) {
 
     const { data, error } = await supabase.rpc('submit_quiz_attempt', {
       p_attempt_id: attemptId,
+      p_client_attempt_id: clientAttemptId || null,
       p_answers: formattedAnswers,
     });
     if (error) throw error;

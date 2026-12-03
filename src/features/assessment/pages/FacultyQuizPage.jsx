@@ -44,7 +44,7 @@ export function FacultyQuizPage({ aiAdapter }) {
 
   useEffect(() => {
     let active = true;
-    fetchQuizzes()
+    fetchQuizzes({ forStudent: false })
       .then((res) => {
         if (!active) return;
         setQuizzes(res.quizzes);
