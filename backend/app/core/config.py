@@ -3,6 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 from typing import List
+from urllib.parse import urlparse
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -13,9 +14,16 @@ ENV_FILE_PATH = BACKEND_DIR / ".env"
 
 _PLACEHOLDER_MARKERS = (
     "your-project-ref",
+    "your-project",
+    "your_project",
     "your_key_here",
+    "your_key",
+    "your-key",
+    "your_anon",
+    "your_secret",
     "replace-me",
     "placeholder",
+    "example.supabase.co",
 )
 
 
@@ -30,12 +38,21 @@ def _is_real_value(value: str | None) -> bool:
     return not any(marker in lowered for marker in _PLACEHOLDER_MARKERS)
 
 
+def _is_valid_supabase_key(value: str | None) -> bool:
+    """Return True if a Supabase key is non-placeholder and meets minimum realistic key length."""
+    if not _is_real_value(value):
+        return False
+    cleaned = (value or "").strip()
+    # Both modern (sb_publishable_/sb_secret_) and legacy JWT (eyJ...) Supabase keys exceed 20 chars
+    return len(cleaned) >= 20
+
+
 class Settings(BaseSettings):
     """Centralized configuration for the ANVIKSHA FastAPI backend."""
 
     model_config = SettingsConfigDict(
         env_file=str(ENV_FILE_PATH),
-        env_file_encoding="utf-8",
+        env_file_encoding="utf-8-sig",
         extra="ignore",
         case_sensitive=False,
     )
@@ -84,25 +101,45 @@ class Settings(BaseSettings):
     @property
     def effective_publishable_key(self) -> str:
         """Return configured publishable/anon key (preferring SUPABASE_PUBLISHABLE_KEY)."""
-        if _is_real_value(self.SUPABASE_PUBLISHABLE_KEY):
+        if _is_valid_supabase_key(self.SUPABASE_PUBLISHABLE_KEY):
             return self.SUPABASE_PUBLISHABLE_KEY.strip()
-        if _is_real_value(self.SUPABASE_ANON_KEY):
+        if _is_valid_supabase_key(self.SUPABASE_ANON_KEY):
             return self.SUPABASE_ANON_KEY.strip()
         return ""
 
     @property
     def effective_secret_key(self) -> str:
         """Return configured secret/service-role key (preferring SUPABASE_SECRET_KEY)."""
-        if _is_real_value(self.SUPABASE_SECRET_KEY):
+        if _is_valid_supabase_key(self.SUPABASE_SECRET_KEY):
             return self.SUPABASE_SECRET_KEY.strip()
-        if _is_real_value(self.SUPABASE_SERVICE_ROLE_KEY):
+        if _is_valid_supabase_key(self.SUPABASE_SERVICE_ROLE_KEY):
             return self.SUPABASE_SERVICE_ROLE_KEY.strip()
         return ""
 
     @property
+    def is_valid_supabase_url(self) -> bool:
+        """True when SUPABASE_URL is a non-placeholder HTTPS URL with a valid hostname."""
+        if not _is_real_value(self.SUPABASE_URL):
+            return False
+        parsed = urlparse(self.SUPABASE_URL)
+        return parsed.scheme == "https" and bool(parsed.hostname)
+
+    @property
+    def missing_supabase_variables(self) -> List[str]:
+        """Return exact names of missing/invalid Supabase configuration variables (never values)."""
+        missing: List[str] = []
+        if not self.is_valid_supabase_url:
+            missing.append("SUPABASE_URL")
+        if not self.effective_publishable_key:
+            missing.append("SUPABASE_PUBLISHABLE_KEY")
+        if not self.effective_secret_key:
+            missing.append("SUPABASE_SECRET_KEY")
+        return missing
+
+    @property
     def is_supabase_configured(self) -> bool:
-        """True when Supabase URL and publishable/anon key are configured."""
-        return _is_real_value(self.SUPABASE_URL) and bool(self.effective_publishable_key)
+        """True when valid HTTPS SUPABASE_URL and publishable/anon key are configured."""
+        return self.is_valid_supabase_url and bool(self.effective_publishable_key)
 
     @property
     def has_supabase_secret_key(self) -> bool:

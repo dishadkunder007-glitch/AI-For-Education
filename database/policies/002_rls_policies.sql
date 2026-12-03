@@ -75,6 +75,10 @@ BEGIN
         RAISE EXCEPTION 'Unauthorized: users cannot modify their own account_status.';
     END IF;
 
+    IF NEW.email IS DISTINCT FROM OLD.email THEN
+        RAISE EXCEPTION 'Unauthorized: email must be updated through Supabase Auth.';
+    END IF;
+
     RETURN NEW;
 END;
 $$;

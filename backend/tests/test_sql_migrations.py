@@ -49,6 +49,7 @@ def test_all_required_tables_and_idempotency_present():
         assert f"CREATE TABLE IF NOT EXISTS public.{table}" in sql, f"Missing table: {table}"
     assert "CREATE OR REPLACE FUNCTION public.handle_new_auth_user()" in sql
     assert "safe_role := 'student';" in sql
+    assert "SET search_path = public" in sql
     # Fix 1: PostgreSQL 15+ NULLS NOT DISTINCT uniqueness on subjects
     assert "UNIQUE NULLS NOT DISTINCT (code, education_level_id, board_id, stream_id)" in sql
     assert "NOT i.indnullsnotdistinct" in sql
@@ -59,6 +60,7 @@ def test_rls_enabled_on_every_table_and_escalation_guards_exist():
     for table in REQUIRED_TABLES:
         assert f"ALTER TABLE public.{table} ENABLE ROW LEVEL SECURITY;" in rls, f"Missing RLS on {table}"
     assert "CREATE OR REPLACE FUNCTION public.guard_profile_sensitive_columns()" in rls
+    assert "NEW.email IS DISTINCT FROM OLD.email" in rls
     assert "CREATE OR REPLACE FUNCTION public.guard_parent_child_verification()" in rls
 
     # Fix 2: security_invoker views, anon revoked, SELECT granted only to authenticated

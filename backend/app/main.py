@@ -1,6 +1,6 @@
 """FastAPI application factory, CORS, exception handling, and health endpoints."""
 
-from fastapi import FastAPI, HTTPException, Request, status
+from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 from app.api.router import api_v1_router
 from app.core.config import get_settings
 from app.core.exceptions import AppError
-from app.database.supabase import get_supabase_manager
+from app.database.supabase import SupabaseClientManager, get_supabase_manager
 
 
 def create_app() -> FastAPI:
@@ -107,8 +107,10 @@ def create_app() -> FastAPI:
         }
 
     @application.get("/health/supabase", tags=["System"])
-    def supabase_health_check():
-        return get_supabase_manager().check_connection()
+    def supabase_health_check(
+        supabase_manager: SupabaseClientManager = Depends(get_supabase_manager),
+    ):
+        return supabase_manager.check_connection()
 
     application.include_router(api_v1_router)
     return application
