@@ -1,0 +1,15 @@
+# Secret and environment files
+.env
+.env.*
+!.env.example
+
+# Python virtual environments & cache
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.coverage
+htmlcov/
