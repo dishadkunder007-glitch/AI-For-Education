@@ -1,4 +1,8 @@
-import { ClassLevel, EarlyLearningCard } from '../types';
+import { ClassLevel, EarlyLearningCard, MoralStoryItem } from '../types';
+
+export function isPrePrimary(classLevel: ClassLevel): boolean {
+  return classLevel === 'Nursery' || classLevel === 'LKG' || classLevel === 'UKG';
+}
 
 export function mapEarlyClassToGroup(
   classLevel: ClassLevel
@@ -10,25 +14,39 @@ export function mapEarlyClassToGroup(
   return 'Class 3-5';
 }
 
-export const EARLY_CATEGORIES = [
-  'All',
-  'English',
-  'Mathematics',
-  'Kannada / Regional Language',
-  'Environmental Studies',
-  'General Knowledge',
-  'Stories',
-  'Rhymes',
-  'Creative Activities',
-] as const;
+export function getEarlyCategoriesForClass(classLevel: ClassLevel): string[] {
+  if (isPrePrimary(classLevel)) {
+    // Nursery, LKG, UKG: EVS and Creative Activities removed
+    return [
+      'All',
+      'English',
+      'Mathematics',
+      'Kannada / Regional Language',
+      'General Knowledge',
+      'Stories',
+      'Rhymes',
+    ];
+  }
+  // Classes 1-5 preserve EVS and Creative Activities
+  return [
+    'All',
+    'English',
+    'Mathematics',
+    'Kannada / Regional Language',
+    'Environmental Studies',
+    'General Knowledge',
+    'Stories',
+    'Rhymes',
+    'Creative Activities',
+  ];
+}
 
 export const EARLY_CARDS: EarlyLearningCard[] = [
-  // NURSERY
   {
     id: 'e-nur-1',
     title: 'Alphabet Wonderland (A–Z)',
     category: 'English',
-    subtitle: 'Meet A for Apple, B for Ball with playful sounds!',
+    subtitle: 'Meet A for Apple, B for Butterfly with playful sounds!',
     classGroups: ['Nursery'],
     color: 'bg-amber-100',
     borderColor: 'border-amber-400',
@@ -40,8 +58,9 @@ export const EARLY_CARDS: EarlyLearningCard[] = [
       {
         id: 's1',
         title: 'Letter A is for Apple',
-        text: 'Tap Listen to hear the sound of A! Apples are crunchy, sweet, and bright red.',
-        speakText: 'A is for Apple! Ah, ah, Apple!',
+        text: 'Tap Play Audio to hear the sound of A! Apples are crunchy, sweet, and bright red.',
+        speakText: 'A is for Apple! Ah, ah, Apple! So crunchy and sweet!',
+        mood: 'happy',
         visualEmoji: '🍎',
         visualBg: 'bg-rose-100',
         highlightWord: 'A — Apple',
@@ -51,6 +70,7 @@ export const EARLY_CARDS: EarlyLearningCard[] = [
         title: 'Letter B is for Butterfly',
         text: 'B makes the "buh" sound. Look at the colourful butterfly flapping its wings!',
         speakText: 'B is for Butterfly! Buh, buh, Butterfly!',
+        mood: 'educational',
         visualEmoji: '🦋',
         visualBg: 'bg-sky-100',
         highlightWord: 'B — Butterfly',
@@ -62,6 +82,7 @@ export const EARLY_CARDS: EarlyLearningCard[] = [
             { label: 'Cat', emoji: '🐱', isCorrect: false },
           ],
           successMessage: 'Yay! B is for Ball!',
+          hint: 'Say the word aloud: Buh-buh-Ball!',
         },
       },
     ],
@@ -84,6 +105,7 @@ export const EARLY_CARDS: EarlyLearningCard[] = [
         title: 'Round & Round Circle',
         text: 'A circle has no corners! Just like a spinning wheel or a yummy pizza.',
         speakText: 'This is a circle. Round and round like the sun!',
+        mood: 'happy',
         visualEmoji: '🟡',
         visualBg: 'bg-yellow-100',
         highlightWord: 'Circle',
@@ -93,6 +115,7 @@ export const EARLY_CARDS: EarlyLearningCard[] = [
         title: 'Twinkling Star Shape',
         text: 'Stars shine high in the night sky and have 5 pointy tips!',
         speakText: 'Twinkle twinkle little star! Can you find the yellow star?',
+        mood: 'adventure',
         visualEmoji: '⭐',
         visualBg: 'bg-indigo-100',
         highlightWord: 'Star',
@@ -103,7 +126,8 @@ export const EARLY_CARDS: EarlyLearningCard[] = [
             { label: 'Triangle', emoji: '🔺', isCorrect: false },
             { label: 'Square', emoji: '🟦', isCorrect: false },
           ],
-          successMessage: 'Awesome! A circle rolls like a wheel!',
+          successMessage: 'Awesome! A circle rolls smoothly like a wheel!',
+          hint: 'Look for the round shape with zero sharp corners!',
         },
       },
     ],
@@ -123,9 +147,10 @@ export const EARLY_CARDS: EarlyLearningCard[] = [
     slides: [
       {
         id: 's1',
-        title: 'The Friendly Lion',
+        title: 'Sheru Bhai’s Jungle Friends',
         text: 'The lion is the king of the jungle with a big fluffy mane!',
-        speakText: 'The lion says Roar! Roar!',
+        speakText: 'Hello friend! I am Sheru Bhai the Lion! Roar!',
+        mood: 'happy',
         visualEmoji: '🦁',
         visualBg: 'bg-amber-100',
         highlightWord: 'Lion — Roar!',
@@ -135,6 +160,7 @@ export const EARLY_CARDS: EarlyLearningCard[] = [
         title: 'India’s National Bird: Peacock',
         text: 'Peacocks love dancing in the rain with their sparkling blue and green feathers.',
         speakText: 'Look at the beautiful peacock! It is our national bird.',
+        mood: 'educational',
         visualEmoji: '🦚',
         visualBg: 'bg-teal-100',
         highlightWord: 'Peacock',
@@ -146,6 +172,7 @@ export const EARLY_CARDS: EarlyLearningCard[] = [
             { label: 'Duck', emoji: '🦆', isCorrect: false },
           ],
           successMessage: 'Superstar! The cow says Moo!',
+          hint: 'This friendly farm animal gives us milk!',
         },
       },
     ],
@@ -168,14 +195,13 @@ export const EARLY_CARDS: EarlyLearningCard[] = [
         title: 'Twinkle, Twinkle, Little Star',
         text: 'Twinkle, twinkle, little star, How I wonder what you are! Up above the world so high, Like a diamond in the sky.',
         speakText: 'Twinkle, twinkle, little star, How I wonder what you are! Up above the world so high, Like a diamond in the sky.',
+        mood: 'happy',
         visualEmoji: '🌟',
         visualBg: 'bg-purple-100',
         highlightWord: 'Sing Along!',
       },
     ],
   },
-
-  // LKG
   {
     id: 'e-lkg-1',
     title: 'Phonics Sound Garden',
@@ -194,6 +220,7 @@ export const EARLY_CARDS: EarlyLearningCard[] = [
         title: 'Blend: C + A + T = CAT',
         text: 'Say each letter sound slowly: Kuh - Ah - Tuh. Put them together: CAT!',
         speakText: 'Kuh, ah, tuh! Cat!',
+        mood: 'educational',
         visualEmoji: '🐱',
         visualBg: 'bg-orange-100',
         highlightWord: 'C - A - T',
@@ -205,6 +232,7 @@ export const EARLY_CARDS: EarlyLearningCard[] = [
             { label: 'Tree', emoji: '🌳', isCorrect: false },
           ],
           successMessage: 'Brilliant! Cat and Hat rhyme!',
+          hint: 'Listen for the ending "-at" sound!',
         },
       },
     ],
@@ -227,6 +255,7 @@ export const EARLY_CARDS: EarlyLearningCard[] = [
         title: 'Count the Strawberries!',
         text: 'Count aloud: 1, 2, 3, 4, 5 juicy red strawberries in the picnic basket!',
         speakText: 'Let us count together: One, two, three, four, five strawberries!',
+        mood: 'happy',
         visualEmoji: '🍓🍓🍓🍓🍓',
         visualBg: 'bg-rose-100',
         highlightWord: '5 Strawberries',
@@ -238,6 +267,7 @@ export const EARLY_CARDS: EarlyLearningCard[] = [
             { label: '1 Mango', emoji: '1️⃣', isCorrect: false },
           ],
           successMessage: 'Woohoo! 1, 2, 3 mangoes!',
+          hint: 'Point your finger at each mango and count 1, 2, 3.',
         },
       },
     ],
@@ -260,6 +290,7 @@ export const EARLY_CARDS: EarlyLearningCard[] = [
         title: 'ಅ — ಅರಸ (Arasa / King)',
         text: 'Kannada Swara ಅ (Aa) begins the word ಅರಸ (Arasa) and ಅಮ್ಮ (Amma)!',
         speakText: 'Aa, Arasa! Aa, Amma!',
+        mood: 'educational',
         visualEmoji: '👑',
         visualBg: 'bg-amber-100',
         highlightWord: 'ಅ — ಅಮ್ಮ',
@@ -271,12 +302,11 @@ export const EARLY_CARDS: EarlyLearningCard[] = [
             { label: 'Boat', emoji: '⛵', isCorrect: false },
           ],
           successMessage: 'Shabash! ಆನೆ (Aane) is an Elephant!',
+          hint: 'It is a giant animal with a long trunk!',
         },
       },
     ],
   },
-
-  // UKG
   {
     id: 'e-ukg-1',
     title: 'Early Reading & Sight Words',
@@ -295,6 +325,7 @@ export const EARLY_CARDS: EarlyLearningCard[] = [
         title: 'Sight Words: The, Is, Big',
         text: 'Read along: "The big dog is happy." Sight words help us read super fast!',
         speakText: 'The big dog is happy!',
+        mood: 'happy',
         visualEmoji: '🐶',
         visualBg: 'bg-sky-100',
         highlightWord: 'The • Is • Big',
@@ -306,16 +337,18 @@ export const EARLY_CARDS: EarlyLearningCard[] = [
             { label: 'Chair', emoji: '🪑', isCorrect: false },
           ],
           successMessage: 'Great reading! The Sun shines in the sky!',
+          hint: 'What shines bright yellow during the daytime?',
         },
       },
     ],
   },
+  // Class 1-2 EVS (explicitly NOT in Nursery/LKG/UKG per Part 2.1!)
   {
-    id: 'e-ukg-2',
-    title: 'Fruits, Veggies & Healthy Plate',
+    id: 'e-c12-evs',
+    title: 'Fruits, Veggies & Healthy Plate (EVS)',
     category: 'Environmental Studies',
     subtitle: 'Discover yummy vitamins in carrots, apples and greens.',
-    classGroups: ['UKG', 'Class 1-2'],
+    classGroups: ['Class 1-2'],
     color: 'bg-lime-100',
     borderColor: 'border-lime-400',
     iconName: 'Apple',
@@ -328,6 +361,7 @@ export const EARLY_CARDS: EarlyLearningCard[] = [
         title: 'Crunch! Crunchy Carrots',
         text: 'Carrots grow underground and help keep our eyes bright and strong!',
         speakText: 'Carrots are orange vegetables that keep your eyes healthy!',
+        mood: 'educational',
         visualEmoji: '🥕',
         visualBg: 'bg-orange-100',
         highlightWord: 'Healthy Veggies',
@@ -339,12 +373,11 @@ export const EARLY_CARDS: EarlyLearningCard[] = [
             { label: 'Onion', emoji: '🧅', isCorrect: false },
           ],
           successMessage: 'Yum! Banana is a sweet fruit!',
+          hint: 'Monkeys love eating this yellow fruit!',
         },
       },
     ],
   },
-
-  // CLASS 1-2
   {
     id: 'e-c12-1',
     title: 'Addition & Subtraction Rocket',
@@ -363,6 +396,7 @@ export const EARLY_CARDS: EarlyLearningCard[] = [
         title: 'Adding Tens and Ones',
         text: 'When you add 12 + 5, start from 12 and count 5 steps forward: 13, 14, 15, 16, 17!',
         speakText: 'Twelve plus five equals seventeen! Blast off!',
+        mood: 'adventure',
         visualEmoji: '🚀',
         visualBg: 'bg-sky-100',
         highlightWord: '12 + 5 = 17',
@@ -374,45 +408,11 @@ export const EARLY_CARDS: EarlyLearningCard[] = [
             { label: '22', emoji: '⭐', isCorrect: false },
           ],
           successMessage: '3... 2... 1... Blast off! 14 + 6 = 20!',
+          hint: 'Count 6 steps forward from 14!',
         },
       },
     ],
   },
-  {
-    id: 'e-c12-2',
-    title: 'The Clever Crow — Moral Story',
-    category: 'Stories',
-    subtitle: 'An illustrated interactive tale about smart thinking.',
-    classGroups: ['Nursery', 'LKG', 'UKG', 'Class 1-2', 'Class 3-5'],
-    color: 'bg-purple-100',
-    borderColor: 'border-purple-400',
-    iconName: 'BookHeart',
-    emoji: '🐦',
-    starsReward: 15,
-    duration: '5 mins',
-    slides: [
-      {
-        id: 's1',
-        title: 'A Thirsty Crow Finds a Pot',
-        text: 'One hot afternoon, a thirsty crow found a pot with very little water at the bottom. He dropped pebbles one by one until the water rose up!',
-        speakText: 'One hot afternoon, a thirsty crow dropped pebbles into a pot until the water rose up. Where there is a will, there is a way!',
-        visualEmoji: '🏺',
-        visualBg: 'bg-amber-100',
-        highlightWord: 'Smart Thinking!',
-        miniQuiz: {
-          question: 'What did the crow drop into the pot?',
-          options: [
-            { label: 'Pebbles', emoji: '🪨', isCorrect: true },
-            { label: 'Leaves', emoji: '🍃', isCorrect: false },
-            { label: 'Feathers', emoji: '🪶', isCorrect: false },
-          ],
-          successMessage: 'Correct! Pebbles raised the water level!',
-        },
-      },
-    ],
-  },
-
-  // CLASS 3-5
   {
     id: 'e-c35-1',
     title: 'Simple Science: Why Do Plants Need Sun?',
@@ -431,6 +431,7 @@ export const EARLY_CARDS: EarlyLearningCard[] = [
         title: 'Leaves Are Tiny Food Factories',
         text: 'Green leaves use sunlight, water from the roots, and carbon dioxide from the air to make food for the plant. This magic process is called Photosynthesis!',
         speakText: 'Green leaves use sunlight, water, and air to make plant food through photosynthesis.',
+        mood: 'educational',
         visualEmoji: '🌿☀️',
         visualBg: 'bg-emerald-50',
         highlightWord: 'Photosynthesis',
@@ -442,6 +443,7 @@ export const EARLY_CARDS: EarlyLearningCard[] = [
             { label: 'Helium', emoji: '🎈', isCorrect: false },
           ],
           successMessage: 'Genius Scientist! Plants give us fresh Oxygen!',
+          hint: 'Humans and animals breathe this life-giving gas!',
         },
       },
     ],
@@ -464,6 +466,7 @@ export const EARLY_CARDS: EarlyLearningCard[] = [
         title: 'Equal Parts Make a Fraction',
         text: 'Cut a pizza into 4 equal slices. If you eat 1 slice, you ate 1/4 (one-quarter) of the pizza!',
         speakText: 'One out of four equal slices is one quarter, written as one by four.',
+        mood: 'happy',
         visualEmoji: '🍕',
         visualBg: 'bg-orange-100',
         highlightWord: '1/4 Fraction',
@@ -475,6 +478,7 @@ export const EARLY_CARDS: EarlyLearningCard[] = [
             { label: '3/4', emoji: '🍪', isCorrect: false },
           ],
           successMessage: 'Spot on! 1/2 of the chocolate bar is left!',
+          hint: '1 whole minus 1 half leaves 1 out of 2 equal parts!',
         },
       },
     ],
@@ -497,6 +501,7 @@ export const EARLY_CARDS: EarlyLearningCard[] = [
         title: 'Action Words Are Verbs!',
         text: 'Run, jump, read, and smile are Verbs. Describing words like "sparkling" or "brave" are Adjectives!',
         speakText: 'Verbs are action words like run and jump. Adjectives describe nouns like a brave lion.',
+        mood: 'educational',
         visualEmoji: '🦁💨',
         visualBg: 'bg-sky-100',
         highlightWord: 'Verbs & Adjectives',
@@ -508,6 +513,7 @@ export const EARLY_CARDS: EarlyLearningCard[] = [
             { label: 'fox', emoji: '🦊', isCorrect: false },
           ],
           successMessage: 'Awesome! "Jumps" is the action word (Verb)!',
+          hint: 'Which word shows what the fox is DOING?',
         },
       },
     ],
@@ -530,18 +536,20 @@ export const EARLY_CARDS: EarlyLearningCard[] = [
         title: 'ಕನ್ನಡ ನಾಡು — Karnataka Pride',
         text: 'Explore famous rivers like Kaveri and heritage wonders like Hampi while learning new Kannada words!',
         speakText: 'Kaveri is the lifeline of Karnataka. Hampi is our proud heritage site.',
+        mood: 'moral',
         visualEmoji: '🌊🏛️',
         visualBg: 'bg-amber-50',
         highlightWord: 'ಕನ್ನಡ ನಾಡು',
       },
     ],
   },
+  // Creative Activities strictly for Classes 1-5 ONLY (NOT Nursery/LKG/UKG per Part 2.1!)
   {
     id: 'e-creative-1',
     title: 'Magic Doodle & Colour Canvas',
     category: 'Creative Activities',
     subtitle: 'Draw shapes, rainbows and animals with your brush!',
-    classGroups: ['Nursery', 'LKG', 'UKG', 'Class 1-2', 'Class 3-5'],
+    classGroups: ['Class 1-2', 'Class 3-5'],
     color: 'bg-pink-100',
     borderColor: 'border-pink-400',
     iconName: 'Palette',
@@ -554,9 +562,165 @@ export const EARLY_CARDS: EarlyLearningCard[] = [
         title: 'Draw Something Wonderful!',
         text: 'Use the Magic Doodle Pad on your dashboard to draw a house, a sun, or your favourite animal!',
         speakText: 'Grab your magic paintbrush and draw anything you imagine!',
+        mood: 'happy',
         visualEmoji: '🖌️🎨',
         visualBg: 'bg-pink-50',
         highlightWord: 'Creative Studio',
+      },
+    ],
+  },
+];
+
+export const MORAL_STORIES: MoralStoryItem[] = [
+  {
+    id: 'story-crow',
+    title: 'The Clever Crow & The Pitcher',
+    description: 'A thirsty crow uses smart thinking and patience to drink water from a deep earthen pot.',
+    moral: 'Where there is a will, there is always a smart way!',
+    ageGroup: 'Ages 3–5',
+    difficulty: 'Easy',
+    language: 'English',
+    durationSec: 28,
+    thumbnailEmoji: '🐦🏺',
+    thumbnailBg: 'from-amber-400 via-orange-400 to-rose-400',
+    scenes: [
+      {
+        caption: 'One sunny afternoon, a little crow flew far and felt very thirsty.',
+        narration: 'One sunny afternoon, a little crow flew far and felt very thirsty.',
+        emojiScene: '☀️ 🐦 🏜️',
+        bgGradient: 'from-amber-200 to-orange-100',
+      },
+      {
+        caption: 'He spotted a clay pot under a tree, but the water was way down at the bottom!',
+        narration: 'He spotted a clay pot under a tree, but the water was way down at the bottom!',
+        emojiScene: '🌳 🏺 💧',
+        bgGradient: 'from-sky-200 to-amber-100',
+      },
+      {
+        caption: 'Then he had a brilliant idea! He picked up smooth pebbles and dropped them one by one.',
+        narration: 'Then he had a brilliant idea! He dropped pebbles into the pot one by one.',
+        emojiScene: '🪨 🪨 🏺 ⬆️',
+        bgGradient: 'from-indigo-200 to-sky-100',
+      },
+      {
+        caption: 'Splash! The water rose right up to the top, and the clever crow drank happily!',
+        narration: 'The water rose right up to the top, and the clever crow drank happily! Moral: Where there is a will, there is a way!',
+        emojiScene: '💦 🐦 😊 ✨',
+        bgGradient: 'from-emerald-200 to-teal-100',
+      },
+    ],
+  },
+  {
+    id: 'story-punyakoti',
+    title: 'ಪುಣ್ಯಕೋಟಿ ಮತ್ತು ಹುಲಿ (Punyakoti — Truthfulness)',
+    description: 'The beloved Kannada folk tale of honest cow Punyakoti who keeps her promise to the tiger.',
+    moral: 'Always speak the truth and keep your promise — truth melts even the fiercest heart.',
+    ageGroup: 'Ages 6–8',
+    difficulty: 'Medium',
+    language: 'Kannada',
+    durationSec: 32,
+    thumbnailEmoji: '🐄🐅',
+    thumbnailBg: 'from-emerald-400 via-teal-500 to-sky-500',
+    scenes: [
+      {
+        caption: 'ಧರಣಿ ಮಂಡಲ ಮಧ್ಯದೊಳಗೆ — ಹಸಿರು ಬೆಟ್ಟದ ಮೇಲೆ ಪುಣ್ಯಕೋಟಿ ಎಂಬ ಹಸು ವಾಸಿಸುತ್ತಿತ್ತು.',
+        narration: 'On green hills lived a gentle, truthful cow named Punyakoti.',
+        emojiScene: '🌿 🐄 ⛰️',
+        bgGradient: 'from-emerald-200 to-lime-100',
+      },
+      {
+        caption: 'ಒಂದು ದಿನ ಅರ್ಭುತ ಎಂಬ ಹುಲಿ ದಾರಿ ತಡೆದಾಗ, ಕರುವಿಗೆ ಹಾಲು ಕುಡಿಸಿ ಬರುತ್ತೇನೆ ಎಂದು ಮಾತು ಕೊಟ್ಟಳು.',
+        narration: 'Stopped by fierce tiger Arbhuta, Punyakoti promised to return right after feeding her calf.',
+        emojiScene: '🐅 🐄 💬',
+        bgGradient: 'from-amber-200 to-orange-100',
+      },
+      {
+        caption: 'ತನ್ನ ಕರುವಿಗೆ ಪ್ರೀತಿಯಿಂದ ಹಾಲುಣಿಸಿ, ಕೊಟ್ಟ ಮಾತಿನಂತೆ ಪುಣ್ಯಕೋಟಿ ತಿರುಗಿ ಹುಲಿಯ ಮುಂದೆ ನಿಂತಳು.',
+        narration: 'True to her promise, she kissed her calf goodbye and walked bravely back to the tiger.',
+        emojiScene: '🐄 ❤️ 🐾',
+        bgGradient: 'from-sky-200 to-indigo-100',
+      },
+      {
+        caption: 'ಪುಣ್ಯಕೋಟಿಯ ಸತ್ಯಸಂಧತೆಗೆ ಮೆಚ್ಚಿದ ಹುಲಿಯ ಮನಸ್ಸು ಬದಲಾಗಿ ಕ್ಷಮೆ ಕೇಳಿತು!',
+        narration: 'Touched by her honesty and courage, the tiger bowed in respect and let her go safely!',
+        emojiScene: '🐅 🙏 🐄 🌟',
+        bgGradient: 'from-purple-200 to-pink-100',
+      },
+    ],
+  },
+  {
+    id: 'story-lion-mouse',
+    title: 'Sheru Bhai & The Helpful Little Mouse',
+    description: 'A tiny mouse helps a mighty lion escape from a hunter’s net, proving kindness is never wasted.',
+    moral: 'No act of kindness, no matter how small, is ever wasted!',
+    ageGroup: 'Ages 3–5',
+    difficulty: 'Easy',
+    language: 'English',
+    durationSec: 28,
+    thumbnailEmoji: '🦁🐭',
+    thumbnailBg: 'from-violet-400 via-purple-500 to-pink-500',
+    scenes: [
+      {
+        caption: 'A mighty lion spared a tiny mouse who accidentally woke him from a nap.',
+        narration: 'A kind lion gently let a tiny mouse go free instead of getting angry.',
+        emojiScene: '🦁 😴 🐭',
+        bgGradient: 'from-amber-200 to-yellow-100',
+      },
+      {
+        caption: 'Days later, the lion got tangled in a strong rope net!',
+        narration: 'Days later, the lion got caught in a hunter net and roared for help.',
+        emojiScene: '🦁 🕸️ 😟',
+        bgGradient: 'from-rose-200 to-orange-100',
+      },
+      {
+        caption: 'The little mouse heard his roar and nibbled through every rope with tiny sharp teeth!',
+        narration: 'The little mouse ran quickly and chewed through the ropes to set his friend free!',
+        emojiScene: '🐭 ✂️ 🕸️',
+        bgGradient: 'from-sky-200 to-teal-100',
+      },
+      {
+        caption: 'From that day on, the lion and the mouse became best friends forever!',
+        narration: 'They became best friends forever! Moral: Even the smallest friend can be a big hero!',
+        emojiScene: '🦁 🤝 🐭 🎉',
+        bgGradient: 'from-emerald-200 to-amber-100',
+      },
+    ],
+  },
+  {
+    id: 'story-golden-seed',
+    title: 'The Honest Gardener’s Seed',
+    description: 'An emperor tests children with boiled seeds to discover who has the courage to be honest.',
+    moral: 'Honesty builds real leadership and lasting trust.',
+    ageGroup: 'Ages 8–10',
+    difficulty: 'Explorer',
+    language: 'English',
+    durationSec: 30,
+    thumbnailEmoji: '🌱👑',
+    thumbnailBg: 'from-indigo-500 via-blue-500 to-emerald-500',
+    scenes: [
+      {
+        caption: 'A wise king gave every child one seed and asked them to grow the best plant in one year.',
+        narration: 'A wise king gave every child a seed to grow in one year.',
+        emojiScene: '👑 🌱 🧒',
+        bgGradient: 'from-indigo-200 to-sky-100',
+      },
+      {
+        caption: 'Little Maya watered her pot carefully every morning, yet nothing sprouted.',
+        narration: 'Maya watered her pot faithfully every single day, yet nothing grew.',
+        emojiScene: '🪴 💧 🤔',
+        bgGradient: 'from-amber-200 to-yellow-100',
+      },
+      {
+        caption: 'While others brought giant flowers, Maya bravely brought her empty pot and told the truth.',
+        narration: 'Maya bravely brought her empty pot and told the king the honest truth.',
+        emojiScene: '🪴 👧 💬',
+        bgGradient: 'from-rose-200 to-pink-100',
+      },
+      {
+        caption: 'The king smiled: "All seeds were boiled so none could grow! Only Maya was honest!"',
+        narration: 'The king cheered! Every seed had been boiled, so only honest Maya passed the test!',
+        emojiScene: '👑 🏆 👧 🌸',
+        bgGradient: 'from-emerald-200 to-teal-100',
       },
     ],
   },

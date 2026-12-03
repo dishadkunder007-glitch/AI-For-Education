@@ -106,10 +106,18 @@ export const LandingPage: React.FC = () => {
   const [contactSent, setContactSent] = useState(false);
   const [contactForm, setContactForm] = useState({ name: '', email: '', message: '' });
 
-  const { loginAsStudent, updateStudentPreferences } = useApp();
+  const { role, loginAsStudent, updateStudentPreferences } = useApp();
   const navigate = useNavigate();
 
   const handleExploreLevel = (category: EducationCategory, classLevel: ClassLevel) => {
+    // Parts 3.1 & 4.1: Classes 6-10 and PUC strictly require authentication before accessing protected learning content
+    if ((category === 'school' || category === 'puc') && role !== 'student') {
+      const params = new URLSearchParams({ category, class: classLevel });
+      if (category === 'puc') params.set('stream', 'Science');
+      navigate(`/login/student?${params.toString()}`);
+      return;
+    }
+
     loginAsStudent({
       name: category === 'early' ? 'Diya Rao' : category === 'school' ? 'Aarav Sharma' : 'Rohan Kulkarni',
       category,
@@ -433,11 +441,10 @@ export const LandingPage: React.FC = () => {
               <button
                 key={tab.id}
                 onClick={() => setPreviewTab(tab.id)}
-                className={`px-5 py-2.5 rounded-full text-sm font-bold transition cursor-pointer ${
-                  previewTab === tab.id
+                className={`px-5 py-2.5 rounded-full text-sm font-bold transition cursor-pointer ${previewTab === tab.id
                     ? 'bg-indigo-700 text-white shadow-md'
                     : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'
-                }`}
+                  }`}
               >
                 {tab.label}
               </button>

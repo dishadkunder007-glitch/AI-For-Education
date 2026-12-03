@@ -1,168 +1,317 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   BookOpen,
   FolderKanban,
   FileText,
-  Bot,
+  FileSpreadsheet,
   PenTool,
   HelpCircle,
   ClipboardCheck,
   CalendarDays,
   TrendingUp,
-  Bookmark,
-  Settings,
   GraduationCap,
   LogOut,
   Search,
-  Clock,
   CheckCircle2,
   Flame,
-  Send,
-  Play,
-  Pause,
-  RotateCcw,
-  Plus,
   Menu,
   X,
   Atom,
-  Award,
+  Trophy,
+  Shield,
+  Eye,
+  Clock,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { LEARNING_RESOURCES, SCHOOL_SUBJECTS } from '../../data/curriculumData';
-import { ChapterItem, ClassLevel, SubjectItem } from '../../types';
+import {
+  CLASS10_PYQS,
+  LEARNING_RESOURCES,
+  SCHOOL_MOCK_TEST_BANK,
+  SCHOOL_PRACTICE_BANK,
+  SCHOOL_QUIZ_BANK,
+  SCHOOL_ROADMAP_LEVELS,
+  SCHOOL_SUBJECTS,
+} from '../../data/curriculumData';
+import { BoardType, ChapterItem, PreviousYearPaper, RoadmapLevelItem, SubjectItem } from '../../types';
 import { ChapterLearningView } from '../../components/ChapterLearningView';
+import { ThreeUniverseBackground } from '../../components/3d/ThreeUniverseBackground';
+import { Roadmap3D } from '../../components/3d/Roadmap3D';
+import { FloatingAiAssistant } from '../../components/FloatingAiAssistant';
+import { StudyCalendar } from '../../components/StudyCalendar';
+import { WeeklyProgressChart } from '../../components/WeeklyProgressChart';
+import { PyqViewerModal } from '../../components/PyqViewerModal';
+import { CompanionConfig, FloatingCompanionSystem } from '../../components/FloatingCompanionSystem';
 
 type SchoolTab =
   | 'overview'
   | 'subjects'
   | 'resources'
   | 'notes'
-  | 'ai'
+  | 'pyqs'
   | 'practice'
   | 'quizzes'
   | 'mocks'
-  | 'planner'
-  | 'progress'
-  | 'bookmarks'
-  | 'settings';
+  | 'calendar'
+  | 'progress';
 
-const SIDEBAR_ITEMS: { id: SchoolTab; label: string; icon: React.ElementType }[] = [
-  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-  { id: 'subjects', label: 'My Subjects', icon: BookOpen },
-  { id: 'resources', label: 'Learning Resources', icon: FolderKanban },
-  { id: 'notes', label: 'Chapter-wise Notes', icon: FileText },
-  { id: 'ai', label: 'AI Learning Assistant', icon: Bot },
-  { id: 'practice', label: 'Practice Questions', icon: PenTool },
-  { id: 'quizzes', label: 'Quizzes', icon: HelpCircle },
-  { id: 'mocks', label: 'Mock Tests', icon: ClipboardCheck },
-  { id: 'planner', label: 'Study Planner', icon: CalendarDays },
-  { id: 'progress', label: 'My Progress', icon: TrendingUp },
-  { id: 'bookmarks', label: 'Bookmarks', icon: Bookmark },
-  { id: 'settings', label: 'Settings', icon: Settings },
+const SUPERHERO_COMPANIONS: CompanionConfig[] = [
+  {
+    id: 'batman',
+    name: 'Batman',
+    role: 'Detective Hero',
+    greeting: 'Every tough Science or Math problem is just a mystery waiting for clues!',
+    messages: [
+      'Read formulas carefully and check units before locking your final answer!',
+      'Explore the 3D Mind Map inside any chapter to connect every concept!',
+    ],
+    initialPos: { xPct: 2, yPct: 68 },
+    bubbleColor: 'border-slate-500',
+    artType: 'batman',
+  },
+  {
+    id: 'superman',
+    name: 'Superman',
+    role: 'Flying Hero',
+    greeting: 'Sky clear! Complete Level 1 quizzes to soar to the next floating island!',
+    messages: [
+      'Consistency beats speed — even 20 minutes a day builds true mastery!',
+      'Check your Study Panel Calendar to stay ahead of upcoming exams!',
+    ],
+    initialPos: { xPct: 87, yPct: 15 },
+    bubbleColor: 'border-sky-500',
+    artType: 'superman',
+  },
+  {
+    id: 'ironman',
+    name: 'Iron Man',
+    role: 'Tech Armor Hero',
+    greeting: 'Systems online! Ready to power up your Math, Physics, and Coding skills today?',
+    messages: [
+      'Notice how Practice Questions, Quizzes, and Mock Tests each challenge you differently!',
+      'Drag me anywhere around your workspace whenever you need a boost!',
+    ],
+    initialPos: { xPct: 87, yPct: 66 },
+    bubbleColor: 'border-rose-500',
+    artType: 'ironman',
+  },
 ];
 
-const SCHOOL_CLASSES: ClassLevel[] = ['Class 6', 'Class 7', 'Class 8', 'Class 9', 'Class 10'];
+function formatHHMMSS(totalSec: number): string {
+  const hrs = Math.floor(totalSec / 3600)
+    .toString()
+    .padStart(2, '0');
+  const mins = Math.floor((totalSec % 3600) / 60)
+    .toString()
+    .padStart(2, '0');
+  const secs = (totalSec % 60).toString().padStart(2, '0');
+  return `${hrs}:${mins}:${secs}`;
+}
 
 export const SchoolDashboard: React.FC = () => {
   const {
     student,
     completedChapterIds,
-    toggleCompleteChapter,
-    bookmarkedResourceIds,
-    toggleBookmarkResource,
-    studyTasks,
-    addStudyTask,
-    toggleStudyTask,
-    updateStudentPreferences,
+    passedQuizChapterIds,
+    quizScores,
+    studySecondsBySubject,
+    weeklyProgress,
+    recordStudySession,
     logout,
   } = useApp();
   const navigate = useNavigate();
 
+  const isClass10 = student.classLevel === 'Class 10';
+
+  // Build navigation dynamically: Language Hub removed (Part 2 #7); Class 10 PYQs ONLY for Class 10 (Part 2 #6)
+  const sidebarItems = useMemo(() => {
+    const items: { id: SchoolTab; label: string; icon: React.ElementType }[] = [
+      { id: 'overview', label: '3D Adventure Roadmap', icon: LayoutDashboard },
+      { id: 'subjects', label: 'My Subjects', icon: BookOpen },
+      { id: 'resources', label: 'Learning Resources', icon: FolderKanban },
+      { id: 'notes', label: 'Chapter-wise Notes', icon: FileText },
+    ];
+    if (isClass10) {
+      items.push({ id: 'pyqs', label: 'Class 10 PYQs', icon: FileSpreadsheet });
+    }
+    items.push(
+      { id: 'practice', label: 'Practice Questions', icon: PenTool },
+      { id: 'quizzes', label: 'Quizzes', icon: HelpCircle },
+      { id: 'mocks', label: 'Mock Tests', icon: ClipboardCheck },
+      { id: 'calendar', label: 'Study Panel Calendar', icon: CalendarDays },
+      { id: 'progress', label: 'My Progress', icon: TrendingUp }
+    );
+    return items;
+  }, [isClass10]);
+
   const [activeTab, setActiveTab] = useState<SchoolTab>('overview');
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  // Subject & Chapter Drilldown
+  // If class changes away from Class 10 while on PYQs, reset tab
+  useEffect(() => {
+    if (!isClass10 && activeTab === 'pyqs') {
+      setActiveTab('overview');
+    }
+  }, [isClass10, activeTab]);
+
+  // GLOBAL VISIBLE STUDY TIMER (Part 3 #9) — single non-duplicated session timer starting at 00:00:00
+  const [sessionSeconds, setSessionSeconds] = useState(0);
+  const activeSecondsRef = useRef(0);
+  const flushedRef = useRef(false);
+  const currentSubjectRef = useRef('Mathematics');
+
+  // Active Level & Subject/Chapter Drilldown
+  const [activeLevel, setActiveLevel] = useState<RoadmapLevelItem | null>(null);
   const [selectedSubject, setSelectedSubject] = useState<SubjectItem | null>(null);
   const [selectedChapter, setSelectedChapter] = useState<ChapterItem | null>(null);
   const [scienceFilter, setScienceFilter] = useState<'All' | 'Physics' | 'Chemistry' | 'Biology'>('All');
 
+  useEffect(() => {
+    if (selectedSubject) {
+      currentSubjectRef.current = selectedSubject.name;
+    }
+  }, [selectedSubject]);
+
+  useEffect(() => {
+    setSessionSeconds(0);
+    activeSecondsRef.current = 0;
+    flushedRef.current = false;
+
+    const tick = () => {
+      if (document.visibilityState === 'visible') {
+        activeSecondsRef.current += 1;
+        setSessionSeconds(activeSecondsRef.current);
+      }
+    };
+    const intervalId = setInterval(tick, 1000);
+
+    const flush = () => {
+      if (!flushedRef.current && activeSecondsRef.current > 0) {
+        flushedRef.current = true;
+        recordStudySession(currentSubjectRef.current, activeSecondsRef.current);
+      }
+    };
+
+    window.addEventListener('beforeunload', flush);
+    return () => {
+      clearInterval(intervalId);
+      window.removeEventListener('beforeunload', flush);
+      flush();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Resource Filters
   const [resSearch, setResSearch] = useState('');
   const [resSubject, setResSubject] = useState('All');
-  const [resChapter, setResChapter] = useState('All');
-  const [resTopic, setResTopic] = useState('All');
   const [resType, setResType] = useState('All');
 
-  // AI Assistant state
-  const [aiInput, setAiInput] = useState('');
-  const [aiMessages, setAiMessages] = useState<{ sender: 'user' | 'ai'; text: string }[]>([
-    {
-      sender: 'ai',
-      text: `Hello ${student.name}! I am your ${student.classLevel} (${student.board}) AI Learning Assistant. Ask me about Science (Physics, Chemistry, Biology), Mathematics formulas, Social Science, or Grammar!`,
-    },
-  ]);
+  // Class 10 PYQ filters
+  const [pyqBoard, setPyqBoard] = useState<'All' | BoardType>('All');
+  const [pyqSubject, setPyqSubject] = useState('All');
+  const [pyqYear, setPyqYear] = useState('All');
+  const [viewingPyq, setViewingPyq] = useState<PreviousYearPaper | null>(null);
 
-  // Study Planner input
-  const [newTaskTitle, setNewTaskTitle] = useState('');
-  const [newTaskSubject, setNewTaskSubject] = useState('Mathematics');
+  // Separate Assessment States (Practice vs Quizzes vs Mock Tests — zero overlap!)
+  const [practiceSubject, setPracticeSubject] = useState('All');
+  const [practiceDifficulty, setPracticeDifficulty] = useState('All');
+  const [practicePicks, setPracticePicks] = useState<Record<string, number>>({});
 
-  // Standard 6-10 Option: Focus Pomodoro Timer (25 min)
-  const [timerSeconds, setTimerSeconds] = useState(25 * 60);
-  const [timerRunning, setTimerRunning] = useState(false);
+  const [quizSubject, setQuizSubject] = useState('All');
+  const [quizPicks, setQuizPicks] = useState<Record<string, number>>({});
+  const [quizSubmitted, setQuizSubmitted] = useState(false);
 
-  // Mock Test Runner state
-  const [mockAnswers, setMockAnswers] = useState<Record<number, number>>({});
+  const [mockPicks, setMockPicks] = useState<Record<string, number>>({});
   const [mockSubmitted, setMockSubmitted] = useState(false);
+  const [mockTimerSec, setMockTimerSec] = useState(10 * 60);
 
   useEffect(() => {
-    if (!timerRunning) return;
-    const id = setInterval(() => {
-      setTimerSeconds((s) => (s > 0 ? s - 1 : 0));
-    }, 1000);
+    if (activeTab !== 'mocks' || mockSubmitted) return;
+    const id = setInterval(() => setMockTimerSec((s) => (s > 0 ? s - 1 : 0)), 1000);
     return () => clearInterval(id);
-  }, [timerRunning]);
+  }, [activeTab, mockSubmitted]);
+
+  // Compute strict level completion & unlocking
+  const { completedLevels, unlockedUpTo } = useMemo(() => {
+    const done: number[] = [];
+    let maxUnlocked = 1;
+    for (const lvl of SCHOOL_ROADMAP_LEVELS) {
+      const allReqsDone = lvl.requiredChapterIds.every(
+        (id) => completedChapterIds.includes(id) && passedQuizChapterIds.includes(id)
+      );
+      if (allReqsDone) {
+        done.push(lvl.level);
+        if (lvl.level === maxUnlocked && maxUnlocked < SCHOOL_ROADMAP_LEVELS.length) {
+          maxUnlocked += 1;
+        }
+      } else {
+        break;
+      }
+    }
+    return { completedLevels: done, unlockedUpTo: maxUnlocked };
+  }, [completedChapterIds, passedQuizChapterIds]);
+
+  // Real-data updated Leaderboard
+  const leaderboard = useMemo(() => {
+    const quizVals = Object.values(quizScores);
+    const avgScore =
+      quizVals.length > 0 ? Math.round(quizVals.reduce((a, b) => a + b, 0) / quizVals.length) : 0;
+
+    const entries = [
+      {
+        name: `${student.name} (You)`,
+        xp: student.xp,
+        avgQuiz: avgScore,
+        levels: completedLevels.length,
+        badge: completedLevels.length >= 2 ? 'Super Squad Captain' : 'Mission Explorer',
+        isSelf: true,
+      },
+      { name: 'Riya Deshmukh', xp: 1580, avgQuiz: 92, levels: 3, badge: 'Agile Streak Pro', isSelf: false },
+      { name: 'Karthik Gowda', xp: 1320, avgQuiz: 85, levels: 2, badge: 'Lab Champion', isSelf: false },
+      { name: 'Neha Kulkarni', xp: 1090, avgQuiz: 78, levels: 1, badge: 'Rising Hero', isSelf: false },
+    ];
+    return entries.sort((a, b) => b.xp - a.xp);
+  }, [student.name, student.xp, quizScores, completedLevels.length]);
 
   const schoolResources = useMemo(() => LEARNING_RESOURCES.filter((r) => r.level === 'school'), []);
-
   const filteredResources = useMemo(() => {
     return schoolResources.filter((r) => {
       if (resSubject !== 'All' && r.subject !== resSubject) return false;
-      if (resChapter !== 'All' && r.chapter !== resChapter) return false;
-      if (resTopic !== 'All' && r.topic !== resTopic) return false;
       if (resType !== 'All' && r.type !== resType) return false;
       if (resSearch && !`${r.title} ${r.summary} ${r.subject}`.toLowerCase().includes(resSearch.toLowerCase())) {
         return false;
       }
       return true;
     });
-  }, [schoolResources, resSubject, resChapter, resTopic, resType, resSearch]);
+  }, [schoolResources, resSubject, resType, resSearch]);
 
-  const totalChapters = SCHOOL_SUBJECTS.reduce((acc, s) => acc + s.chapters.length, 0);
-  const completedCount = SCHOOL_SUBJECTS.reduce(
-    (acc, s) => acc + s.chapters.filter((c) => completedChapterIds.includes(c.id)).length,
-    0
+  const filteredPyqs = useMemo(() => {
+    return CLASS10_PYQS.filter((p) => {
+      if (pyqBoard !== 'All' && p.board !== pyqBoard) return false;
+      if (pyqSubject !== 'All' && p.subject !== pyqSubject) return false;
+      if (pyqYear !== 'All' && String(p.year) !== pyqYear) return false;
+      return true;
+    });
+  }, [pyqBoard, pyqSubject, pyqYear]);
+
+  const filteredPractice = useMemo(
+    () =>
+      SCHOOL_PRACTICE_BANK.filter(
+        (q) =>
+          (practiceSubject === 'All' || q.subject === practiceSubject) &&
+          (practiceDifficulty === 'All' || q.difficulty === practiceDifficulty)
+      ),
+    [practiceSubject, practiceDifficulty]
   );
-  const overallProgress = Math.round((completedCount / Math.max(1, totalChapters)) * 100);
 
-  const sendAiPrompt = (customPrompt?: string) => {
-    const query = (customPrompt ?? aiInput).trim();
-    if (!query) return;
-    setAiMessages((prev) => [...prev, { sender: 'user', text: query }]);
-    setAiInput('');
+  const filteredQuizzes = useMemo(
+    () => SCHOOL_QUIZ_BANK.filter((q) => quizSubject === 'All' || q.subject === quizSubject),
+    [quizSubject]
+  );
 
-    // Context-aware mock AI response
-    setTimeout(() => {
-      let reply = `Here is a structured ${student.classLevel} (${student.board}) breakdown for "${query}":\n1. Core Principle: Start with the textbook definition and units.\n2. Key Formula / Rule: Break the problem into Given, To Find, and Solution steps.\n3. Exam Tip: Practice 3 board-style numericals from Chapter-wise Notes to lock in full marks!`;
-      if (query.toLowerCase().includes('force') || query.toLowerCase().includes('pressure')) {
-        reply = 'Physics Concept — Force & Pressure: Pressure (P) = Force (F) / Area (A). Reducing contact area increases pressure (e.g., sharp knife edges), while wide school-bag straps increase area to reduce pressure on shoulders!';
-      } else if (query.toLowerCase().includes('linear') || query.toLowerCase().includes('equation')) {
-        reply = 'Mathematics Tip — Linear Equations: Keep variables on LHS and constants on RHS using transposition. Example: 3x - 5 = 16 → 3x = 21 → x = 7. Always verify by substituting x back!';
-      }
-      setAiMessages((prev) => [...prev, { sender: 'ai', text: reply }]);
-    }, 350);
-  };
+  const totalStudySeconds =
+    Object.values(studySecondsBySubject).reduce((a, b) => a + b, 0) + sessionSeconds;
 
   const openChapterFromAnywhere = (subj: SubjectItem, chap: ChapterItem) => {
     setSelectedSubject(subj);
@@ -170,37 +319,37 @@ export const SchoolDashboard: React.FC = () => {
     setActiveTab('subjects');
   };
 
-  const formatTimer = (sec: number) => {
-    const m = Math.floor(sec / 60).toString().padStart(2, '0');
-    const s = (sec % 60).toString().padStart(2, '0');
-    return `${m}:${s}`;
-  };
+  const globalStudyFormatted = formatHHMMSS(sessionSeconds);
 
   return (
-    <div className="min-h-screen bg-slate-50 flex">
-      {/* Sidebar */}
+    <div className="relative min-h-screen bg-gradient-to-br from-sky-50 via-white to-purple-50 flex overflow-x-hidden">
+      <ThreeUniverseBackground theme="superhero" className="fixed inset-0 z-0 opacity-55" />
+
+      {/* Light-Themed Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-68 bg-slate-900 text-slate-200 flex flex-col transition-transform lg:translate-x-0 lg:static ${
+        className={`fixed inset-y-0 left-0 z-40 w-68 bg-white/95 backdrop-blur-md text-slate-800 border-r border-indigo-100 flex flex-col transition-transform lg:translate-x-0 lg:static shadow-sm ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="h-16 px-5 flex items-center justify-between border-b border-slate-800">
-          <Link to="/" className="flex items-center gap-2.5 text-white">
-            <div className="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center">
+        <div className="h-16 px-5 flex items-center justify-between border-b border-indigo-100 bg-gradient-to-r from-sky-50 to-purple-50">
+          <Link to="/" className="flex items-center gap-2.5 text-slate-900">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white flex items-center justify-center shadow-sm">
               <GraduationCap className="w-5 h-5" />
             </div>
             <div>
               <span className="font-display font-extrabold text-base block leading-none">ANVIKSHA</span>
-              <span className="text-[10px] text-indigo-300 font-semibold">{student.classLevel} • {student.board}</span>
+              <span className="text-[10px] text-indigo-700 font-bold">
+                {student.classLevel} • Bright World
+              </span>
             </div>
           </Link>
-          <button onClick={() => setSidebarOpen(false)} className="lg:hidden text-slate-400">
+          <button onClick={() => setSidebarOpen(false)} className="lg:hidden text-slate-500">
             <X className="w-5 h-5" />
           </button>
         </div>
 
         <nav className="flex-1 overflow-y-auto p-3 space-y-1">
-          {SIDEBAR_ITEMS.map((item) => {
+          {sidebarItems.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
             return (
@@ -209,12 +358,13 @@ export const SchoolDashboard: React.FC = () => {
                 onClick={() => {
                   setActiveTab(item.id);
                   setSelectedChapter(null);
+                  setActiveLevel(null);
                   setSidebarOpen(false);
                 }}
-                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${
                   active
-                    ? 'bg-indigo-600 text-white shadow'
-                    : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                    ? 'bg-gradient-to-r from-sky-100 via-indigo-100 to-purple-100 text-indigo-800 border border-indigo-200 shadow-sm'
+                    : 'text-slate-600 hover:bg-sky-50/70 hover:text-indigo-700'
                 }`}
               >
                 <Icon className="w-4 h-4 shrink-0" />
@@ -224,19 +374,13 @@ export const SchoolDashboard: React.FC = () => {
           })}
         </nav>
 
-        <div className="p-4 border-t border-slate-800 space-y-2">
-          <button
-            onClick={() => navigate('/onboarding')}
-            className="w-full py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-indigo-300 transition cursor-pointer"
-          >
-            Switch Class / Board
-          </button>
+        <div className="p-4 border-t border-indigo-100">
           <button
             onClick={() => {
               logout();
               navigate('/');
             }}
-            className="w-full py-2 px-3 rounded-xl text-xs font-semibold text-rose-400 hover:bg-slate-800 flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full py-2 px-3 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center justify-center gap-2 cursor-pointer"
           >
             <LogOut className="w-4 h-4" /> Sign Out
           </button>
@@ -244,174 +388,190 @@ export const SchoolDashboard: React.FC = () => {
       </aside>
 
       {/* Main Content */}
-      <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Bar */}
-        <header className="sticky top-0 z-30 h-16 bg-white border-b border-slate-200 px-4 sm:px-8 flex items-center justify-between gap-4">
+      <div className="relative z-10 flex-1 flex flex-col min-w-0">
+        {/* Top Light Header with Visible Global STUDY TIME */}
+        <header className="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur border-b border-indigo-100 px-4 sm:px-8 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <button
-              onClick={() => setSidebarOpen(true)}
-              className="lg:hidden p-2 rounded-lg border border-slate-200 text-slate-700"
-            >
+            <button onClick={() => setSidebarOpen(true)} className="lg:hidden p-2 rounded-lg border border-slate-200 text-slate-700">
               <Menu className="w-5 h-5" />
             </button>
             <div>
               <h1 className="font-display font-bold text-base sm:text-lg text-slate-900">
-                {SIDEBAR_ITEMS.find((s) => s.id === activeTab)?.label}
+                {sidebarItems.find((s) => s.id === activeTab)?.label}
               </h1>
               <p className="text-[11px] text-slate-500 hidden sm:block">
-                {student.classLevel} • {student.board} • Language: {student.language}
+                {student.classLevel} • {student.board} • Superhero Learning World
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            {/* Standard Class 6-10 Focus Timer Pill */}
-            <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700">
-              <Clock className="w-3.5 h-3.5 text-indigo-600" />
-              <span>Focus: {formatTimer(timerSeconds)}</span>
-              <button
-                onClick={() => setTimerRunning((r) => !r)}
-                className="p-1 rounded bg-white shadow-sm hover:bg-indigo-50 cursor-pointer"
-                title={timerRunning ? 'Pause' : 'Start'}
-              >
-                {timerRunning ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
-              </button>
-              <button
-                onClick={() => {
-                  setTimerRunning(false);
-                  setTimerSeconds(25 * 60);
-                }}
-                className="p-1 rounded bg-white shadow-sm hover:bg-slate-200 cursor-pointer"
-                title="Reset"
-              >
-                <RotateCcw className="w-3 h-3" />
-              </button>
+          <div className="flex items-center gap-2 sm:gap-3">
+            {/* Prominent Global Study Timer */}
+            <div
+              className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-emerald-50 to-sky-50 border border-emerald-200 text-emerald-900 text-xs font-mono font-extrabold shadow-xs"
+              title="Active dashboard study time (pauses automatically when tab is hidden)"
+            >
+              <Clock className="w-3.5 h-3.5 text-emerald-600 animate-pulse" />
+              <span className="hidden sm:inline font-sans font-bold text-[11px] text-emerald-700">STUDY TIME</span>
+              <span>{globalStudyFormatted}</span>
             </div>
 
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">
+            <div className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-800 text-xs font-bold">
+              <Shield className="w-4 h-4 text-sky-600" />
+              Level {unlockedUpTo}
+            </div>
+            <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">
               <Flame className="w-4 h-4 text-amber-500" />
-              {student.streakDays}d Streak
+              {student.xp} XP
             </div>
-
-            <div className="w-9 h-9 rounded-full bg-indigo-700 text-white font-bold text-xs flex items-center justify-center">
+            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-500 to-sky-500 text-white font-bold text-xs flex items-center justify-center shadow-sm">
               {student.name.slice(0, 2).toUpperCase()}
             </div>
           </div>
         </header>
 
-        <main className="p-4 sm:p-8 max-w-7xl w-full mx-auto space-y-6">
-          {/* OVERVIEW */}
+        <main className="p-4 sm:p-8 max-w-7xl w-full mx-auto space-y-6 pb-24">
+          {/* OVERVIEW: LIGHT HERO BANNER + 3D ROADMAP + LEADERBOARD */}
           {activeTab === 'overview' && (
             <>
-              <div className="rounded-3xl bg-gradient-to-r from-indigo-700 via-blue-700 to-slate-900 text-white p-6 sm:p-8 shadow-lg grid md:grid-cols-12 gap-6 items-center">
-                <div className="md:col-span-8 space-y-2">
-                  <span className="px-3 py-1 rounded-full bg-white/15 text-xs font-bold">
-                    {student.classLevel} • {student.board}
+              <div className="rounded-3xl bg-gradient-to-r from-sky-100 via-indigo-50 to-purple-100 text-slate-900 p-6 sm:p-8 shadow-sm border border-sky-200 grid lg:grid-cols-12 gap-6 items-center">
+                <div className="lg:col-span-8 space-y-2.5">
+                  <span className="inline-block px-3 py-1 rounded-full bg-white border border-indigo-200 text-indigo-700 text-xs font-bold">
+                    {student.classLevel} • {student.board} • Superhero Adventure World
                   </span>
-                  <h2 className="font-display text-2xl sm:text-3xl font-extrabold">
-                    Welcome back, {student.name}!
+                  <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900">
+                    Welcome back, Hero {student.name}! ✨
                   </h2>
-                  <p className="text-sm text-indigo-100 max-w-xl">
-                    Stay consistent with your daily targets, chapter-wise NCERT/State resources, and board practice papers.
+                  <p className="text-sm text-slate-700 max-w-xl">
+                    Explore the bright 3D Learning Pathway below! Complete required chapters and pass each level’s quiz to unlock higher islands. Drag or tap your superhero companions around the screen anytime!
                   </p>
                 </div>
-                <div className="md:col-span-4 bg-white/10 rounded-2xl p-4 border border-white/15">
-                  <div className="flex justify-between text-xs font-semibold mb-1.5">
-                    <span>Overall Syllabus Progress</span>
-                    <span>{overallProgress}%</span>
+
+                <div className="lg:col-span-4 grid grid-cols-2 gap-3 text-center">
+                  <div className="p-4 rounded-2xl bg-white/90 border border-sky-200 shadow-xs">
+                    <div className="text-xs font-bold text-slate-500">Completed Levels</div>
+                    <div className="font-display text-2xl font-extrabold text-emerald-600 mt-1">
+                      {completedLevels.length}/{SCHOOL_ROADMAP_LEVELS.length}
+                    </div>
                   </div>
-                  <div className="h-2.5 bg-slate-900/40 rounded-full overflow-hidden mb-3">
-                    <div className="h-full bg-emerald-400 rounded-full" style={{ width: `${overallProgress}%` }} />
-                  </div>
-                  <div className="text-xs text-indigo-100">
-                    {completedCount} of {totalChapters} chapters completed
+                  <div className="p-4 rounded-2xl bg-white/90 border border-purple-200 shadow-xs">
+                    <div className="text-xs font-bold text-slate-500">Chapters Done</div>
+                    <div className="font-display text-2xl font-extrabold text-indigo-600 mt-1">
+                      {completedChapterIds.length}
+                    </div>
                   </div>
                 </div>
               </div>
 
-              {/* KPI Grid */}
-              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {[
-                  { label: 'Completed Lessons', value: `${completedCount}/${totalChapters}`, sub: 'Across 6 subjects', color: 'text-emerald-600' },
-                  { label: 'XP Points', value: `${student.xp} XP`, sub: 'Top 15% in class', color: 'text-indigo-600' },
-                  { label: 'Pending Tasks', value: `${studyTasks.filter((t) => !t.completed).length}`, sub: 'In Study Planner', color: 'text-amber-600' },
-                  { label: 'Bookmarked Items', value: `${bookmarkedResourceIds.length}`, sub: 'Saved for revision', color: 'text-violet-600' },
-                ].map((kpi) => (
-                  <div key={kpi.label} className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
-                    <div className="text-xs font-semibold text-slate-500">{kpi.label}</div>
-                    <div className={`font-display text-2xl font-extrabold mt-1 ${kpi.color}`}>{kpi.value}</div>
-                    <div className="text-[11px] text-slate-400 mt-1">{kpi.sub}</div>
-                  </div>
-                ))}
-              </div>
+              {/* Light-Themed Interactive 3D Circular Roadmap */}
+              <Roadmap3D
+                levels={SCHOOL_ROADMAP_LEVELS}
+                unlockedUpTo={unlockedUpTo}
+                completedLevels={completedLevels}
+                mode="superhero"
+                onSelectLevel={(lvl) => setActiveLevel(lvl)}
+              />
 
-              {/* Subjects Preview + Upcoming & Recent */}
-              <div className="grid lg:grid-cols-3 gap-6">
-                <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-display font-bold text-lg text-slate-900">Your Subjects ({student.classLevel})</h3>
-                    <button onClick={() => setActiveTab('subjects')} className="text-xs font-bold text-indigo-700 hover:underline cursor-pointer">
-                      View All Subjects →
+              {/* Inside Selected Unlocked Level */}
+              {activeLevel && (
+                <div className="bg-white rounded-3xl border-2 border-sky-300 p-6 shadow-md space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <span className="text-xs font-bold text-sky-700 uppercase">
+                        Level {activeLevel.level} • {activeLevel.heroName}
+                      </span>
+                      <h3 className="font-display text-xl font-extrabold text-slate-900">{activeLevel.title}</h3>
+                      <p className="text-xs text-slate-600">{activeLevel.subtitle}</p>
+                    </div>
+                    <button
+                      onClick={() => setActiveLevel(null)}
+                      className="text-xs font-bold text-slate-500 hover:text-slate-900 cursor-pointer"
+                    >
+                      Close Level View ✕
                     </button>
                   </div>
-                  <div className="grid sm:grid-cols-2 gap-4">
-                    {SCHOOL_SUBJECTS.slice(0, 4).map((subj) => {
-                      const done = subj.chapters.filter((c) => completedChapterIds.includes(c.id)).length;
-                      return (
-                        <button
-                          key={subj.id}
-                          onClick={() => {
-                            setSelectedSubject(subj);
-                            setSelectedChapter(null);
-                            setActiveTab('subjects');
-                          }}
-                          className="p-4 rounded-2xl border border-slate-200 hover:border-indigo-300 text-left transition cursor-pointer group"
-                        >
-                          <div className="flex items-center justify-between mb-2">
-                            <span className={`px-2.5 py-1 rounded-lg bg-gradient-to-r ${subj.color} text-white text-xs font-bold`}>
-                              {subj.name}
-                            </span>
-                            <span className="text-xs font-semibold text-slate-500">
-                              {done}/{subj.chapters.length} Ch
-                            </span>
-                          </div>
-                          <p className="text-xs text-slate-600 line-clamp-2">{subj.description}</p>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
 
-                {/* Upcoming & Recent Activity */}
-                <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
-                  <h3 className="font-display font-bold text-lg text-slate-900">Upcoming &amp; Recent</h3>
-                  <div className="space-y-3 text-xs">
-                    {studyTasks.slice(0, 3).map((t) => (
-                      <div key={t.id} className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-start gap-2.5">
-                        <input
-                          type="checkbox"
-                          checked={t.completed}
-                          onChange={() => toggleStudyTask(t.id)}
-                          className="mt-0.5 rounded text-indigo-600"
-                        />
-                        <div>
-                          <div className={`font-semibold ${t.completed ? 'line-through text-slate-400' : 'text-slate-800'}`}>
-                            {t.title}
-                          </div>
-                          <div className="text-[11px] text-slate-500">{t.subject} • {t.due}</div>
-                        </div>
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    {SCHOOL_SUBJECTS.filter((s) => activeLevel.subjectIds.includes(s.id)).map((subj) => (
+                      <div key={subj.id} className="p-4 rounded-2xl bg-sky-50/50 border border-sky-100 space-y-3">
+                        <div className="font-display font-bold text-base text-slate-900">{subj.name}</div>
+                        {subj.chapters
+                          .filter((c) => activeLevel.requiredChapterIds.includes(c.id))
+                          .map((chap) => {
+                            const done = completedChapterIds.includes(chap.id);
+                            const quizPassed = passedQuizChapterIds.includes(chap.id);
+                            return (
+                              <div
+                                key={chap.id}
+                                className="p-3.5 rounded-xl bg-white border border-slate-200 flex items-center justify-between gap-3"
+                              >
+                                <div>
+                                  <div className="text-xs font-bold text-slate-900">
+                                    Ch {chap.number}: {chap.title}
+                                  </div>
+                                  <div className="text-[11px] text-slate-500 mt-0.5">
+                                    {done ? '✅ Completed' : '⏳ Incomplete'} •{' '}
+                                    {quizPassed ? '🏆 Quiz Passed' : '📝 Topic Quiz Pending'}
+                                  </div>
+                                </div>
+                                <button
+                                  onClick={() => openChapterFromAnywhere(subj, chap)}
+                                  className="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold cursor-pointer shrink-0"
+                                >
+                                  Open Mission
+                                </button>
+                              </div>
+                            );
+                          })}
                       </div>
                     ))}
                   </div>
-                  {/* Standard 6-10 Option: Board Blueprint Quick Badge */}
-                  <div className="p-3.5 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-900">
-                    <div className="font-bold flex items-center gap-1.5">
-                      <Award className="w-4 h-4 text-indigo-600" /> {student.board} Exam Blueprint Ready
-                    </div>
-                    <p className="text-[11px] text-indigo-700 mt-1">
-                      Check Mock Tests for unit-wise weightage &amp; model question papers.
-                    </p>
+                </div>
+              )}
+
+              {/* Live Leaderboard */}
+              <div className="bg-white rounded-3xl border border-indigo-100 p-6 shadow-sm space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Trophy className="w-5 h-5 text-amber-500" />
+                    <h3 className="font-display font-extrabold text-lg text-slate-900">
+                      Hero Squad Leaderboard ({student.classLevel})
+                    </h3>
                   </div>
+                  <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
+                    Updates live from your quiz scores &amp; completed levels
+                  </span>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="text-slate-500 border-b border-slate-200">
+                      <tr>
+                        <th className="py-2.5 px-3">Rank</th>
+                        <th className="py-2.5 px-3">Student</th>
+                        <th className="py-2.5 px-3">Learning Points</th>
+                        <th className="py-2.5 px-3">Avg Quiz Score</th>
+                        <th className="py-2.5 px-3">Completed Levels</th>
+                        <th className="py-2.5 px-3">Weekly Achievement</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {leaderboard.map((row, idx) => (
+                        <tr key={row.name} className={row.isSelf ? 'bg-sky-50 font-bold' : ''}>
+                          <td className="py-3 px-3">#{idx + 1}</td>
+                          <td className="py-3 px-3 text-slate-900">{row.name}</td>
+                          <td className="py-3 px-3 text-indigo-700">{row.xp} XP</td>
+                          <td className="py-3 px-3">{row.avgQuiz}%</td>
+                          <td className="py-3 px-3">{row.levels} / {SCHOOL_ROADMAP_LEVELS.length}</td>
+                          <td className="py-3 px-3">
+                            <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px]">
+                              {row.badge}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               </div>
             </>
@@ -425,12 +585,9 @@ export const SchoolDashboard: React.FC = () => {
                   subject={selectedSubject}
                   chapter={selectedChapter}
                   isCompleted={completedChapterIds.includes(selectedChapter.id)}
-                  onToggleComplete={() => toggleCompleteChapter(selectedChapter.id)}
+                  onToggleComplete={() => {}}
                   onBack={() => setSelectedChapter(null)}
-                  onAskAi={(prompt) => {
-                    setActiveTab('ai');
-                    sendAiPrompt(prompt);
-                  }}
+                  globalStudyTimeFormatted={globalStudyFormatted}
                 />
               ) : selectedSubject ? (
                 <div className="space-y-6">
@@ -446,7 +603,6 @@ export const SchoolDashboard: React.FC = () => {
                     <p className="text-sm text-white/90 mt-1">{selectedSubject.description}</p>
                   </div>
 
-                  {/* Physics / Chemistry / Biology Filter for Science */}
                   {selectedSubject.name === 'Science' && (
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-xs font-bold text-slate-600 flex items-center gap-1 mr-2">
@@ -457,9 +613,7 @@ export const SchoolDashboard: React.FC = () => {
                           key={branch}
                           onClick={() => setScienceFilter(branch)}
                           className={`px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer ${
-                            scienceFilter === branch
-                              ? 'bg-emerald-600 text-white'
-                              : 'bg-white border border-slate-200 text-slate-700'
+                            scienceFilter === branch ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200'
                           }`}
                         >
                           {branch}
@@ -485,7 +639,7 @@ export const SchoolDashboard: React.FC = () => {
                           >
                             <div className="space-y-1.5">
                               <div className="flex flex-wrap items-center gap-2">
-                                <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">
+                                <span className="px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-800 text-[11px] font-bold">
                                   Chapter {chap.number}
                                 </span>
                                 {chap.subBranch && chap.subBranch !== 'Core' && (
@@ -511,9 +665,9 @@ export const SchoolDashboard: React.FC = () => {
 
                             <button
                               onClick={() => setSelectedChapter(chap)}
-                              className="px-5 py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs shrink-0 cursor-pointer"
+                              className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shrink-0 cursor-pointer"
                             >
-                              Open Chapter →
+                              Open Chapter &amp; 3D Mind Map →
                             </button>
                           </div>
                         );
@@ -525,10 +679,7 @@ export const SchoolDashboard: React.FC = () => {
                   {SCHOOL_SUBJECTS.map((subj) => {
                     const done = subj.chapters.filter((c) => completedChapterIds.includes(c.id)).length;
                     return (
-                      <div
-                        key={subj.id}
-                        className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col justify-between"
-                      >
+                      <div key={subj.id} className="bg-white rounded-2xl border border-indigo-100 overflow-hidden shadow-sm flex flex-col justify-between">
                         <div className={`h-24 bg-gradient-to-r ${subj.color} p-5 text-white flex items-end justify-between`}>
                           <h3 className="font-display font-extrabold text-xl">{subj.name}</h3>
                           <span className="text-xs font-bold bg-white/20 px-2.5 py-1 rounded-full">
@@ -539,7 +690,7 @@ export const SchoolDashboard: React.FC = () => {
                           <p className="text-xs text-slate-600 leading-relaxed">{subj.description}</p>
                           <button
                             onClick={() => setSelectedSubject(subj)}
-                            className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-indigo-700 text-white font-bold text-xs transition cursor-pointer"
+                            className="w-full py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-600 text-indigo-800 hover:text-white font-bold text-xs transition cursor-pointer"
                           >
                             Explore Chapters
                           </button>
@@ -552,103 +703,66 @@ export const SchoolDashboard: React.FC = () => {
             </>
           )}
 
-          {/* LEARNING RESOURCES BROWSER */}
+          {/* LEARNING RESOURCES */}
           {activeTab === 'resources' && (
             <div className="space-y-6">
-              <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
-                <div className="relative">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+              <div className="bg-white rounded-2xl border border-indigo-100 p-5 grid sm:grid-cols-3 gap-3">
+                <div className="relative sm:col-span-1">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
                   <input
                     type="text"
                     value={resSearch}
                     onChange={(e) => setResSearch(e.target.value)}
-                    placeholder="Search notes, PDFs, videos, flashcards..."
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    placeholder="Search resources..."
+                    className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs"
                   />
                 </div>
-                <div className="grid sm:grid-cols-4 gap-3">
-                  <select
-                    value={resSubject}
-                    onChange={(e) => setResSubject(e.target.value)}
-                    className="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white"
-                  >
-                    <option value="All">All Subjects</option>
-                    {Array.from(new Set(schoolResources.map((r) => r.subject))).map((s) => (
-                      <option key={s} value={s}>{s}</option>
-                    ))}
-                  </select>
-                  <select
-                    value={resChapter}
-                    onChange={(e) => setResChapter(e.target.value)}
-                    className="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white"
-                  >
-                    <option value="All">All Chapters</option>
-                    {Array.from(new Set(schoolResources.map((r) => r.chapter))).map((c) => (
-                      <option key={c} value={c}>{c}</option>
-                    ))}
-                  </select>
-                  <select
-                    value={resTopic}
-                    onChange={(e) => setResTopic(e.target.value)}
-                    className="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white"
-                  >
-                    <option value="All">All Topics</option>
-                    {Array.from(new Set(schoolResources.map((r) => r.topic))).map((t) => (
-                      <option key={t} value={t}>{t}</option>
-                    ))}
-                  </select>
-                  <select
-                    value={resType}
-                    onChange={(e) => setResType(e.target.value)}
-                    className="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white"
-                  >
-                    <option value="All">All Resource Types</option>
-                    {['Notes', 'PDFs', 'Videos', 'Text Lessons', 'Practice Questions', 'Quizzes', 'Flashcards'].map((t) => (
-                      <option key={t} value={t}>{t}</option>
-                    ))}
-                  </select>
-                </div>
+                <select
+                  value={resSubject}
+                  onChange={(e) => setResSubject(e.target.value)}
+                  className="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white"
+                >
+                  <option value="All">All Subjects</option>
+                  {Array.from(new Set(schoolResources.map((r) => r.subject))).map((s) => (
+                    <option key={s} value={s}>{s}</option>
+                  ))}
+                </select>
+                <select
+                  value={resType}
+                  onChange={(e) => setResType(e.target.value)}
+                  className="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white"
+                >
+                  <option value="All">All Types</option>
+                  {['Notes', 'PDFs', 'Videos', 'Practice Questions', 'Quizzes', 'Flashcards'].map((t) => (
+                    <option key={t} value={t}>{t}</option>
+                  ))}
+                </select>
               </div>
 
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                {filteredResources.map((res) => {
-                  const saved = bookmarkedResourceIds.includes(res.id);
-                  return (
-                    <div key={res.id} className="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col justify-between space-y-4">
-                      <div>
-                        <div className="flex items-center justify-between mb-2">
-                          <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold">
-                            {res.type}
-                          </span>
-                          <button
-                            onClick={() => toggleBookmarkResource(res.id)}
-                            className={`p-1.5 rounded-lg cursor-pointer ${
-                              saved ? 'text-amber-500 bg-amber-50' : 'text-slate-400 hover:bg-slate-100'
-                            }`}
-                            title="Bookmark"
-                          >
-                            <Bookmark className={`w-4 h-4 ${saved ? 'fill-current' : ''}`} />
-                          </button>
-                        </div>
-                        <h4 className="font-bold text-slate-900 text-sm mb-1">{res.title}</h4>
-                        <p className="text-xs text-slate-500 mb-2">{res.subject} • {res.topic}</p>
-                        <p className="text-xs text-slate-600">{res.summary}</p>
-                      </div>
-                      <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-xs">
-                        <span className="text-slate-400 font-medium">{res.durationOrSize}</span>
-                        <button
-                          onClick={() => {
-                            const subj = SCHOOL_SUBJECTS.find((s) => s.name === res.subject) || SCHOOL_SUBJECTS[0];
-                            openChapterFromAnywhere(subj, subj.chapters[0]);
-                          }}
-                          className="font-bold text-indigo-700 hover:underline cursor-pointer"
-                        >
-                          Open Resource →
-                        </button>
-                      </div>
+                {filteredResources.map((res) => (
+                  <div key={res.id} className="bg-white rounded-2xl border border-indigo-100 p-5 flex flex-col justify-between space-y-4">
+                    <div>
+                      <span className="px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 text-[11px] font-bold">
+                        {res.subject} • {res.type}
+                      </span>
+                      <h4 className="font-bold text-slate-900 text-sm mt-2">{res.title}</h4>
+                      <p className="text-xs text-slate-600 mt-1">{res.summary}</p>
                     </div>
-                  );
-                })}
+                    <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-xs">
+                      <span className="text-slate-400">{res.durationOrSize}</span>
+                      <button
+                        onClick={() => {
+                          const subj = SCHOOL_SUBJECTS.find((s) => s.name === res.subject) || SCHOOL_SUBJECTS[0];
+                          openChapterFromAnywhere(subj, subj.chapters[0]);
+                        }}
+                        className="font-bold text-indigo-700 hover:underline cursor-pointer"
+                      >
+                        Open Chapter →
+                      </button>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           )}
@@ -658,18 +772,15 @@ export const SchoolDashboard: React.FC = () => {
             <div className="grid sm:grid-cols-2 gap-5">
               {SCHOOL_SUBJECTS.flatMap((s) =>
                 s.chapters.map((c) => (
-                  <div key={c.id} className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-indigo-700">{s.name} • Ch {c.number}</span>
-                      <span className="text-[11px] text-slate-400">{c.duration}</span>
-                    </div>
+                  <div key={c.id} className="bg-white rounded-2xl border border-indigo-100 p-5 space-y-3">
+                    <span className="text-xs font-bold text-indigo-700">{s.name} • Ch {c.number}</span>
                     <h3 className="font-display font-bold text-base text-slate-900">{c.title}</h3>
                     <p className="text-xs text-slate-600">{c.summary}</p>
                     <button
                       onClick={() => openChapterFromAnywhere(s, c)}
                       className="text-xs font-bold text-indigo-700 hover:underline cursor-pointer"
                     >
-                      Read Full Notes &amp; Formulas →
+                      Open Notes, Summary &amp; 3D Mind Map →
                     </button>
                   </div>
                 ))
@@ -677,105 +788,337 @@ export const SchoolDashboard: React.FC = () => {
             </div>
           )}
 
-          {/* AI LEARNING ASSISTANT */}
-          {activeTab === 'ai' && (
-            <div className="bg-white rounded-3xl border border-slate-200 overflow-hidden flex flex-col h-[540px]">
-              <div className="p-4 bg-slate-900 text-white flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <Bot className="w-5 h-5 text-amber-400" />
-                  <div>
-                    <div className="font-bold text-sm">ANVIKSHA AI Doubt Solver</div>
-                    <div className="text-[11px] text-slate-400">{student.classLevel} • {student.board}</div>
-                  </div>
+          {/* CLASS 10 PREVIOUS YEAR QUESTION PAPERS — STRICTLY ONLY FOR CLASS 10 */}
+          {isClass10 && activeTab === 'pyqs' && (
+            <div className="space-y-6">
+              <div className="bg-white rounded-3xl border border-indigo-100 p-6 space-y-4">
+                <div>
+                  <h2 className="font-display font-extrabold text-xl text-slate-900">
+                    Class 10 Previous Year Question Papers (PYQs)
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Filter by Board, Subject, and Year. Authentic board papers and official model papers are clearly labelled.
+                  </p>
                 </div>
-                <div className="flex gap-2">
-                  {['Explain Force & Pressure', 'Linear Equations tip'].map((q) => (
-                    <button
-                      key={q}
-                      onClick={() => sendAiPrompt(q)}
-                      className="hidden sm:inline-block px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] cursor-pointer"
-                    >
-                      {q}
-                    </button>
-                  ))}
+
+                <div className="grid sm:grid-cols-3 gap-3">
+                  <select
+                    value={pyqBoard}
+                    onChange={(e) => setPyqBoard(e.target.value as 'All' | BoardType)}
+                    className="px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold bg-white"
+                  >
+                    <option value="All">All Boards</option>
+                    <option value="CBSE">CBSE</option>
+                    <option value="ICSE">ICSE</option>
+                    <option value="Karnataka State Board">State Board (Karnataka SSLC)</option>
+                    <option value="Other">Other</option>
+                  </select>
+                  <select
+                    value={pyqSubject}
+                    onChange={(e) => setPyqSubject(e.target.value)}
+                    className="px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold bg-white"
+                  >
+                    <option value="All">All Subjects</option>
+                    <option value="Mathematics">Mathematics</option>
+                    <option value="Science">Science</option>
+                    <option value="English">English</option>
+                  </select>
+                  <select
+                    value={pyqYear}
+                    onChange={(e) => setPyqYear(e.target.value)}
+                    className="px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold bg-white"
+                  >
+                    <option value="All">All Years</option>
+                    <option value="2025">2025</option>
+                    <option value="2024">2024</option>
+                    <option value="2023">2023</option>
+                  </select>
                 </div>
               </div>
-              <div className="flex-1 overflow-y-auto p-5 space-y-3 bg-slate-50">
-                {aiMessages.map((m, idx) => (
-                  <div
-                    key={idx}
-                    className={`max-w-xl p-3.5 rounded-2xl text-xs sm:text-sm whitespace-pre-line ${
-                      m.sender === 'user'
-                        ? 'ml-auto bg-indigo-700 text-white'
-                        : 'bg-white border border-slate-200 text-slate-800'
-                    }`}
-                  >
-                    {m.text}
+
+              <div className="grid sm:grid-cols-2 gap-5">
+                {filteredPyqs.map((p) => (
+                  <div key={p.id} className="bg-white rounded-2xl border border-indigo-100 p-5 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                          p.paperType === 'Authentic Previous Year Paper'
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : 'bg-amber-100 text-amber-900'
+                        }`}
+                      >
+                        {p.paperType}
+                      </span>
+                      <span className="text-xs font-bold text-slate-500">{p.year}</span>
+                    </div>
+                    <h3 className="font-display font-bold text-base text-slate-900">{p.title}</h3>
+                    <div className="text-xs text-slate-500">
+                      {p.board} • {p.subject} • {p.duration} • {p.maxMarks} Marks
+                    </div>
+                    <button
+                      onClick={() => setViewingPyq(p)}
+                      className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Eye className="w-3.5 h-3.5" /> View / Download PDF Sheet
+                    </button>
                   </div>
                 ))}
               </div>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  sendAiPrompt();
-                }}
-                className="p-4 border-t border-slate-200 flex gap-2 bg-white"
-              >
-                <input
-                  type="text"
-                  value={aiInput}
-                  onChange={(e) => setAiInput(e.target.value)}
-                  placeholder="Ask any Science, Math, Social, or Grammar doubt..."
-                  className="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                />
-                <button
-                  type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-indigo-700 text-white font-bold text-sm inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Send className="w-4 h-4" /> Ask
-                </button>
-              </form>
             </div>
           )}
 
-          {/* PRACTICE QUESTIONS / QUIZZES / MOCK TESTS */}
-          {(activeTab === 'practice' || activeTab === 'quizzes' || activeTab === 'mocks') && (
-            <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 space-y-6">
+          {/* 1. UNIQUE PRACTICE QUESTIONS BANK */}
+          {activeTab === 'practice' && (
+            <div className="bg-white rounded-3xl border border-indigo-100 p-6 sm:p-8 space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
+                  <span className="text-xs font-bold text-sky-700 uppercase">Unique Question Bank • Practice Mode</span>
                   <h2 className="font-display text-2xl font-extrabold text-slate-900">
-                    {activeTab === 'mocks'
-                      ? `${student.classLevel} (${student.board}) Mock Test`
-                      : activeTab === 'quizzes'
-                      ? 'Subject Quick Quizzes'
-                      : 'Chapter Practice Questions'}
+                    Topic-Wise &amp; Difficulty-Based Practice Questions
                   </h2>
                   <p className="text-xs text-slate-500 mt-1">
-                    Instant answer verification with step-by-step explanations.
+                    Immediate feedback and step-by-step explanations. All items are exclusive to Practice Questions.
                   </p>
                 </div>
-                {mockSubmitted && (
-                  <span className="px-4 py-2 rounded-xl bg-emerald-100 text-emerald-800 font-bold text-sm">
-                    Score:{' '}
-                    {
-                      SCHOOL_SUBJECTS.flatMap((s) => s.chapters.flatMap((c) => c.quiz)).filter(
-                        (q, idx) => mockAnswers[idx] === q.correctIndex
-                      ).length
-                    }{' '}
-                    / {SCHOOL_SUBJECTS.flatMap((s) => s.chapters.flatMap((c) => c.quiz)).length}
-                  </span>
-                )}
+
+                <div className="flex flex-wrap gap-2">
+                  <select
+                    value={practiceSubject}
+                    onChange={(e) => setPracticeSubject(e.target.value)}
+                    className="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white"
+                  >
+                    <option value="All">All Subjects</option>
+                    {Array.from(new Set(SCHOOL_PRACTICE_BANK.map((q) => q.subject))).map((s) => (
+                      <option key={s} value={s}>{s}</option>
+                    ))}
+                  </select>
+                  <select
+                    value={practiceDifficulty}
+                    onChange={(e) => setPracticeDifficulty(e.target.value)}
+                    className="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white"
+                  >
+                    <option value="All">All Difficulties</option>
+                    <option value="Easy">Easy</option>
+                    <option value="Medium">Medium</option>
+                    <option value="Challenge">Challenge</option>
+                  </select>
+                </div>
+              </div>
+
+              {filteredPractice.length === 0 ? (
+                <div className="p-6 rounded-2xl bg-sky-50 border border-sky-200 text-xs text-sky-900 font-semibold">
+                  No practice questions match this exact subject/difficulty combination yet. Try selecting "All" above.
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {filteredPractice.map((q, idx) => {
+                    const pick = practicePicks[q.id];
+                    const answered = pick !== undefined;
+                    return (
+                      <div key={q.id} className="p-5 rounded-2xl bg-sky-50/40 border border-sky-200 space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                          <span className="font-bold text-indigo-700">
+                            {q.id} • {q.subject} • {q.topic}
+                          </span>
+                          <span className="px-2.5 py-0.5 rounded-full bg-white border border-slate-200 font-bold text-slate-700">
+                            {q.difficulty}
+                          </span>
+                        </div>
+                        <div className="font-bold text-sm text-slate-900">
+                          P{idx + 1}. {q.question}
+                        </div>
+                        <div className="grid sm:grid-cols-2 gap-2.5">
+                          {q.options.map((opt, oIdx) => {
+                            let cls = 'bg-white border-slate-200 hover:border-sky-400';
+                            if (answered) {
+                              if (oIdx === q.correctIndex) cls = 'bg-emerald-50 border-emerald-500 font-bold text-emerald-900';
+                              else if (pick === oIdx) cls = 'bg-rose-50 border-rose-400 text-rose-900';
+                            }
+                            return (
+                              <button
+                                key={oIdx}
+                                onClick={() => setPracticePicks((p) => ({ ...p, [q.id]: oIdx }))}
+                                className={`p-3 rounded-xl border text-left text-xs sm:text-sm cursor-pointer ${cls}`}
+                              >
+                                {opt}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        {answered && (
+                          <div className="text-xs text-slate-700 bg-white p-3 rounded-xl border border-slate-200">
+                            <strong>{pick === q.correctIndex ? 'Correct!' : 'Review:'}</strong> {q.explanation}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* 2. UNIQUE QUIZZES BANK */}
+          {activeTab === 'quizzes' && (
+            <div className="bg-white rounded-3xl border border-indigo-100 p-6 sm:p-8 space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <span className="text-xs font-bold text-purple-700 uppercase">Unique Question Bank • Topic Quizzes</span>
+                  <h2 className="font-display text-2xl font-extrabold text-slate-900">
+                    Subject &amp; Chapter Topic Quizzes
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Separate assessment bank with distinct questions from Practice Questions and Mock Tests.
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <select
+                    value={quizSubject}
+                    onChange={(e) => {
+                      setQuizSubject(e.target.value);
+                      setQuizPicks({});
+                      setQuizSubmitted(false);
+                    }}
+                    className="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white"
+                  >
+                    <option value="All">All Subjects</option>
+                    {Array.from(new Set(SCHOOL_QUIZ_BANK.map((q) => q.subject))).map((s) => (
+                      <option key={s} value={s}>{s}</option>
+                    ))}
+                  </select>
+                  {quizSubmitted && (
+                    <span className="px-4 py-2 rounded-xl bg-emerald-100 text-emerald-800 font-bold text-xs">
+                      Score: {filteredQuizzes.filter((q) => quizPicks[q.id] === q.correctIndex).length} / {filteredQuizzes.length}
+                    </span>
+                  )}
+                </div>
               </div>
 
               <div className="space-y-4">
-                {SCHOOL_SUBJECTS.flatMap((s) => s.chapters.flatMap((c) => c.quiz)).map((q, idx) => (
-                  <div key={idx} className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                {filteredQuizzes.map((q, idx) => (
+                  <div key={q.id} className="p-5 rounded-2xl bg-purple-50/40 border border-purple-200 space-y-3">
+                    <div className="text-[11px] font-bold text-purple-700">
+                      {q.id} • {q.subject} • {q.chapter}
+                    </div>
                     <div className="font-bold text-sm text-slate-900">
                       Q{idx + 1}. {q.question}
                     </div>
                     <div className="grid sm:grid-cols-2 gap-2.5">
                       {q.options.map((opt, oIdx) => {
-                        const selected = mockAnswers[idx] === oIdx;
+                        const selected = quizPicks[q.id] === oIdx;
+                        const correct = oIdx === q.correctIndex;
+                        let style = 'bg-white border-slate-200';
+                        if (quizSubmitted) {
+                          if (correct) style = 'bg-emerald-50 border-emerald-500 font-bold text-emerald-900';
+                          else if (selected) style = 'bg-rose-50 border-rose-400 text-rose-900';
+                        } else if (selected) {
+                          style = 'bg-purple-100 border-purple-600 font-semibold text-purple-900';
+                        }
+                        return (
+                          <button
+                            key={oIdx}
+                            disabled={quizSubmitted}
+                            onClick={() => setQuizPicks((p) => ({ ...p, [q.id]: oIdx }))}
+                            className={`p-3 rounded-xl border text-left text-xs sm:text-sm cursor-pointer ${style}`}
+                          >
+                            {opt}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {quizSubmitted && (
+                      <div className="text-xs text-slate-700 bg-white p-3 rounded-xl border border-slate-200">
+                        <strong>Explanation:</strong> {q.explanation}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex gap-3">
+                {!quizSubmitted ? (
+                  <button
+                    onClick={() => setQuizSubmitted(true)}
+                    className="px-6 py-3 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-sm cursor-pointer"
+                  >
+                    Submit Quiz &amp; Calculate Score
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => {
+                      setQuizPicks({});
+                      setQuizSubmitted(false);
+                    }}
+                    className="px-6 py-3 rounded-xl border border-slate-300 font-bold text-sm cursor-pointer"
+                  >
+                    Retake Quiz
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* 3. UNIQUE EXAM-ORIENTED MOCK TESTS BANK */}
+          {activeTab === 'mocks' && (
+            <div className="bg-white rounded-3xl border border-indigo-100 p-6 sm:p-8 space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+                <div>
+                  <span className="text-xs font-bold text-emerald-700 uppercase">Unique Question Bank • Exam Simulator</span>
+                  <h2 className="font-display text-2xl font-extrabold text-slate-900">
+                    {student.classLevel} ({student.board}) Full Mock Examination
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Exam-oriented question set completely distinct from Practice Questions and Quizzes.
+                  </p>
+                </div>
+                <div className="px-4 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-mono font-bold text-sm">
+                  ⏱ Exam Left: {Math.floor(mockTimerSec / 60).toString().padStart(2, '0')}:
+                  {(mockTimerSec % 60).toString().padStart(2, '0')}
+                </div>
+              </div>
+
+              {mockSubmitted && (
+                <div className="p-5 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="text-xs font-bold text-emerald-800 uppercase">Mock Performance Summary</div>
+                    <div className="font-display text-2xl font-extrabold text-emerald-950">
+                      Score: {SCHOOL_MOCK_TEST_BANK.filter((q) => mockPicks[q.id] === q.correctIndex).length} /{' '}
+                      {SCHOOL_MOCK_TEST_BANK.length} (
+                      {Math.round(
+                        (SCHOOL_MOCK_TEST_BANK.filter((q) => mockPicks[q.id] === q.correctIndex).length /
+                          SCHOOL_MOCK_TEST_BANK.length) *
+                          100
+                      )}
+                      %)
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => {
+                      setMockPicks({});
+                      setMockSubmitted(false);
+                      setMockTimerSec(10 * 60);
+                    }}
+                    className="px-5 py-2.5 rounded-xl bg-white border border-emerald-300 text-emerald-800 font-bold text-xs cursor-pointer"
+                  >
+                    Reattempt Mock Exam
+                  </button>
+                </div>
+              )}
+
+              <div className="space-y-4">
+                {SCHOOL_MOCK_TEST_BANK.map((q, idx) => (
+                  <div key={q.id} className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                    <div className="flex items-center justify-between text-[11px] font-bold text-slate-600">
+                      <span>{q.id} • {q.subject} ({q.difficulty})</span>
+                      <span>1 Mark</span>
+                    </div>
+                    <div className="font-bold text-sm text-slate-900">
+                      M{idx + 1}. {q.question}
+                    </div>
+                    <div className="grid sm:grid-cols-2 gap-2.5">
+                      {q.options.map((opt, oIdx) => {
+                        const selected = mockPicks[q.id] === oIdx;
                         const correct = oIdx === q.correctIndex;
                         let style = 'bg-white border-slate-200';
                         if (mockSubmitted) {
@@ -788,7 +1131,7 @@ export const SchoolDashboard: React.FC = () => {
                           <button
                             key={oIdx}
                             disabled={mockSubmitted}
-                            onClick={() => setMockAnswers((p) => ({ ...p, [idx]: oIdx }))}
+                            onClick={() => setMockPicks((p) => ({ ...p, [q.id]: oIdx }))}
                             className={`p-3 rounded-xl border text-left text-xs sm:text-sm cursor-pointer ${style}`}
                           >
                             {opt}
@@ -805,183 +1148,46 @@ export const SchoolDashboard: React.FC = () => {
                 ))}
               </div>
 
-              <div className="flex gap-3">
-                {!mockSubmitted ? (
-                  <button
-                    onClick={() => setMockSubmitted(true)}
-                    className="px-6 py-3 rounded-xl bg-indigo-700 text-white font-bold text-sm cursor-pointer"
-                  >
-                    Submit &amp; Evaluate
-                  </button>
-                ) : (
-                  <button
-                    onClick={() => {
-                      setMockAnswers({});
-                      setMockSubmitted(false);
-                    }}
-                    className="px-6 py-3 rounded-xl border border-slate-300 font-bold text-sm cursor-pointer"
-                  >
-                    Retake Test
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* STUDY PLANNER */}
-          {activeTab === 'planner' && (
-            <div className="bg-white rounded-3xl border border-slate-200 p-6 space-y-6">
-              <h2 className="font-display text-xl font-extrabold text-slate-900">Weekly Study Planner</h2>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (!newTaskTitle.trim()) return;
-                  addStudyTask(newTaskTitle, newTaskSubject, 'This Week');
-                  setNewTaskTitle('');
-                }}
-                className="flex flex-wrap gap-3"
-              >
-                <input
-                  type="text"
-                  value={newTaskTitle}
-                  onChange={(e) => setNewTaskTitle(e.target.value)}
-                  placeholder="Add a study task (e.g., Solve Chapter 3 worksheet)"
-                  className="flex-1 min-w-[220px] px-4 py-2.5 rounded-xl border border-slate-300 text-sm"
-                />
-                <select
-                  value={newTaskSubject}
-                  onChange={(e) => setNewTaskSubject(e.target.value)}
-                  className="px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"
-                >
-                  {SCHOOL_SUBJECTS.map((s) => (
-                    <option key={s.id} value={s.name}>{s.name}</option>
-                  ))}
-                </select>
+              {!mockSubmitted && (
                 <button
-                  type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-indigo-700 text-white font-bold text-sm inline-flex items-center gap-1.5 cursor-pointer"
+                  onClick={() => setMockSubmitted(true)}
+                  className="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm cursor-pointer"
                 >
-                  <Plus className="w-4 h-4" /> Add Task
+                  Submit Mock Test
                 </button>
-              </form>
-
-              <div className="space-y-2.5">
-                {studyTasks.map((t) => (
-                  <div key={t.id} className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
-                    <label className="flex items-center gap-3 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={t.completed}
-                        onChange={() => toggleStudyTask(t.id)}
-                        className="w-4 h-4 rounded text-indigo-600"
-                      />
-                      <div>
-                        <div className={`font-semibold text-sm ${t.completed ? 'line-through text-slate-400' : 'text-slate-900'}`}>
-                          {t.title}
-                        </div>
-                        <div className="text-xs text-slate-500">{t.subject} • {t.due}</div>
-                      </div>
-                    </label>
-                    <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${t.completed ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}`}>
-                      {t.completed ? 'Completed' : 'Pending'}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* MY PROGRESS */}
-          {activeTab === 'progress' && (
-            <div className="bg-white rounded-3xl border border-slate-200 p-6 space-y-5">
-              <h2 className="font-display text-xl font-extrabold text-slate-900">Subject-wise Progress</h2>
-              <div className="space-y-4">
-                {SCHOOL_SUBJECTS.map((s) => {
-                  const done = s.chapters.filter((c) => completedChapterIds.includes(c.id)).length;
-                  const pct = Math.round((done / s.chapters.length) * 100);
-                  return (
-                    <div key={s.id} className="space-y-1.5">
-                      <div className="flex justify-between text-sm font-bold text-slate-800">
-                        <span>{s.name}</span>
-                        <span>{pct}% ({done}/{s.chapters.length} chapters)</span>
-                      </div>
-                      <div className="h-3 bg-slate-100 rounded-full overflow-hidden">
-                        <div className={`h-full bg-gradient-to-r ${s.color} rounded-full`} style={{ width: `${pct}%` }} />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* BOOKMARKS */}
-          {activeTab === 'bookmarks' && (
-            <div className="bg-white rounded-3xl border border-slate-200 p-6 space-y-4">
-              <h2 className="font-display text-xl font-extrabold text-slate-900">Saved Bookmarks</h2>
-              {bookmarkedResourceIds.length === 0 ? (
-                <p className="text-sm text-slate-500">No bookmarks saved yet. Visit Learning Resources to bookmark materials.</p>
-              ) : (
-                <div className="grid sm:grid-cols-2 gap-4">
-                  {LEARNING_RESOURCES.filter((r) => bookmarkedResourceIds.includes(r.id)).map((r) => (
-                    <div key={r.id} className="p-4 rounded-2xl border border-slate-200 flex items-start justify-between gap-3">
-                      <div>
-                        <span className="text-[11px] font-bold text-indigo-700">{r.subject} • {r.type}</span>
-                        <div className="font-bold text-sm text-slate-900 mt-0.5">{r.title}</div>
-                        <div className="text-xs text-slate-500 mt-1">{r.summary}</div>
-                      </div>
-                      <button
-                        onClick={() => toggleBookmarkResource(r.id)}
-                        className="text-xs text-rose-600 font-semibold cursor-pointer"
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  ))}
-                </div>
               )}
             </div>
           )}
 
-          {/* SETTINGS */}
-          {activeTab === 'settings' && (
-            <div className="bg-white rounded-3xl border border-slate-200 p-6 max-w-xl space-y-5">
-              <h2 className="font-display text-xl font-extrabold text-slate-900">Class &amp; Curriculum Settings</h2>
-              <div>
-                <label className="block text-xs font-bold text-slate-600 mb-2">Switch Class (Classes 6–10)</label>
-                <div className="flex flex-wrap gap-2">
-                  {SCHOOL_CLASSES.map((cls) => (
-                    <button
-                      key={cls}
-                      onClick={() =>
-                        updateStudentPreferences({
-                          category: 'school',
-                          classLevel: cls,
-                          board: student.board,
-                          language: student.language,
-                        })
-                      }
-                      className={`px-4 py-2 rounded-xl text-xs font-bold border cursor-pointer ${
-                        student.classLevel === cls
-                          ? 'bg-indigo-700 text-white border-indigo-700'
-                          : 'bg-slate-50 text-slate-700 border-slate-200'
-                      }`}
-                    >
-                      {cls}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <button
-                onClick={() => navigate('/onboarding')}
-                className="px-5 py-2.5 rounded-xl bg-indigo-50 text-indigo-700 font-bold text-xs cursor-pointer"
-              >
-                Re-run Full Onboarding (Switch to Nursery–5 or PUC)
-              </button>
-            </div>
+          {/* STUDY PANEL FUNCTIONAL MONTHLY CALENDAR */}
+          {activeTab === 'calendar' && <StudyCalendar subjectNames={SCHOOL_SUBJECTS.map((s) => s.name)} />}
+
+          {/* MY PROGRESS: WEEKLY LINE GRAPH + VIEW SUBJECT PROGRESS BUTTON */}
+          {activeTab === 'progress' && (
+            <WeeklyProgressChart
+              weeklyProgress={weeklyProgress}
+              totalStudySeconds={totalStudySeconds}
+              completedChaptersCount={completedChapterIds.length}
+              accent="indigo"
+            />
           )}
         </main>
       </div>
+
+      {/* Draggable Animated Superhero Cutouts (6th-10th only) */}
+      <FloatingCompanionSystem companions={SUPERHERO_COMPANIONS} variant="cutout" />
+
+      {/* Floating Voice + Attachment AI Assistant */}
+      <FloatingAiAssistant
+        studentLevelLabel={`${student.classLevel} • ${student.board}`}
+        subjects={SCHOOL_SUBJECTS}
+        onOpenChapter={(subj, chapId) => {
+          const ch = subj.chapters.find((c) => c.id === chapId) || subj.chapters[0];
+          openChapterFromAnywhere(subj, ch);
+        }}
+      />
+
+      {viewingPyq && <PyqViewerModal paper={viewingPyq} onClose={() => setViewingPyq(null)} />}
     </div>
   );
 };

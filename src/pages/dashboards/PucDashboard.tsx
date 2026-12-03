@@ -1,65 +1,194 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   BookOpen,
+  Compass,
   Target,
   Timer,
   FlaskConical,
   FileSpreadsheet,
-  Bot,
-  FolderKanban,
-  Settings,
+  TrendingUp,
   GraduationCap,
   LogOut,
   Menu,
   X,
   CheckCircle2,
   Flag,
-  Send,
-  Award,
-  Sparkles,
+  ExternalLink,
+  Eye,
+  Briefcase,
+  Clock,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { LEARNING_RESOURCES, PUC_MOCK_EXAM_QUESTIONS, PUC_SUBJECTS } from '../../data/curriculumData';
-import { ChapterItem, PucStream, SubjectItem } from '../../types';
+import {
+  getPucRoadmapLevels,
+  getPucSubjectsForProfile,
+  PUC_CAREERS,
+  PUC_ENTRANCE_EXAMS,
+  PUC_MOCK_EXAM_QUESTIONS,
+  PUC_PRACTICAL_LABS,
+  PUC_PYQS,
+} from '../../data/curriculumData';
+import {
+  CareerGuideItem,
+  ChapterItem,
+  PreviousYearPaper,
+  PucScienceCombo,
+  PucStream,
+  RoadmapLevelItem,
+  SubjectItem,
+} from '../../types';
 import { ChapterLearningView } from '../../components/ChapterLearningView';
+import { ThreeUniverseBackground } from '../../components/3d/ThreeUniverseBackground';
+import { Roadmap3D } from '../../components/3d/Roadmap3D';
+import { FloatingAiAssistant } from '../../components/FloatingAiAssistant';
+import { WeeklyProgressChart } from '../../components/WeeklyProgressChart';
+import { PyqViewerModal } from '../../components/PyqViewerModal';
+import { CompanionConfig, FloatingCompanionSystem } from '../../components/FloatingCompanionSystem';
 
 type PucTab =
   | 'hub'
   | 'subjects'
+  | 'careers'
   | 'entrance'
   | 'simulator'
   | 'labs'
   | 'pyqs'
-  | 'ai'
-  | 'resources'
-  | 'settings';
+  | 'progress';
 
+// Strictly removed PUC Resource Library & Stream/Class Settings per Part 4.8
 const PUC_NAV: { id: PucTab; label: string; icon: React.ElementType }[] = [
-  { id: 'hub', label: 'Academic Hub', icon: LayoutDashboard },
+  { id: 'hub', label: '3D Learning Roadmap', icon: LayoutDashboard },
   { id: 'subjects', label: 'Stream Subjects', icon: BookOpen },
-  { id: 'entrance', label: 'Entrance Prep (KCET/NEET/CA)', icon: Target },
+  { id: 'careers', label: 'Career Guidance', icon: Compass },
+  { id: 'entrance', label: 'Entrance Preparation', icon: Target },
   { id: 'simulator', label: 'CBT / OMR Mock Simulator', icon: Timer },
   { id: 'labs', label: 'Practical Labs & Case Studies', icon: FlaskConical },
   { id: 'pyqs', label: 'Previous Year Papers (PYQs)', icon: FileSpreadsheet },
-  { id: 'ai', label: 'AI Derivation & Essay Mentor', icon: Bot },
-  { id: 'resources', label: 'PUC Resource Library', icon: FolderKanban },
-  { id: 'settings', label: 'Stream & Class Settings', icon: Settings },
+  { id: 'progress', label: 'My Progress', icon: TrendingUp },
 ];
 
+const CAREER_CATEGORIES: CareerGuideItem['category'][] = [
+  'Engineering and Technology',
+  'Medical and Healthcare',
+  'Commerce',
+  'Arts and Other Careers',
+];
+
+const PUC_PROFESSIONAL_COMPANIONS: CompanionConfig[] = [
+  {
+    id: 'police',
+    name: 'Police',
+    role: 'Civic & Law Guide',
+    greeting: 'Welcome! Focus, discipline, and sharp thinking unlock any competitive exam!',
+    messages: [
+      'Manage your time carefully in the CBT / OMR Mock Simulator!',
+      'Consistent daily study builds rock-solid confidence for Board & Entrance tests!',
+    ],
+    initialPos: { xPct: 2, yPct: 68 },
+    bubbleColor: 'border-amber-500',
+    artType: 'police',
+  },
+  {
+    id: 'doctor',
+    name: 'Doctor',
+    role: 'Medical & Biology Mentor',
+    greeting: 'Keep learning! Every science concept you master brings you closer to healing lives!',
+    messages: [
+      'Explore Biology, Chemistry, and Physics chapters in Stream Subjects!',
+      'Practice Previous Year Papers (PYQs) to build NEET and Board accuracy!',
+    ],
+    initialPos: { xPct: 87, yPct: 15 },
+    bubbleColor: 'border-emerald-500',
+    artType: 'doctor',
+  },
+  {
+    id: 'researcher',
+    name: 'Researcher',
+    role: 'Scientific Discovery Guide',
+    greeting: 'Namaste! Every great discovery begins with asking why!',
+    messages: [
+      'Explore Practical Labs and Case Studies to connect theory with real experiments!',
+      'Use 3D Learning Roadmap and PYQs to strengthen your analytical mastery!',
+    ],
+    initialPos: { xPct: 87, yPct: 66 },
+    bubbleColor: 'border-violet-400',
+    artType: 'researcher',
+  },
+];
+
+function formatHHMMSS(totalSec: number): string {
+  const hrs = Math.floor(totalSec / 3600)
+    .toString()
+    .padStart(2, '0');
+  const mins = Math.floor((totalSec % 3600) / 60)
+    .toString()
+    .padStart(2, '0');
+  const secs = (totalSec % 60).toString().padStart(2, '0');
+  return `${hrs}:${mins}:${secs}`;
+}
+
 export const PucDashboard: React.FC = () => {
-  const { student, completedChapterIds, toggleCompleteChapter, updateStudentPreferences, logout } = useApp();
+  const {
+    student,
+    completedChapterIds,
+    passedQuizChapterIds,
+    studySecondsBySubject,
+    weeklyProgress,
+    recordStudySession,
+    updateStudentPreferences,
+    logout,
+  } = useApp();
   const navigate = useNavigate();
 
   const [activeTab, setActiveTab] = useState<PucTab>('hub');
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const currentStream: PucStream = student.stream || 'Science';
+  const scienceCombo: PucScienceCombo = student.scienceCombo || 'PCMB';
+
+  const [activeLevel, setActiveLevel] = useState<RoadmapLevelItem | null>(null);
   const [selectedSubject, setSelectedSubject] = useState<SubjectItem | null>(null);
   const [selectedChapter, setSelectedChapter] = useState<ChapterItem | null>(null);
 
-  // CBT Mock Simulator state
+  // Global consistent study timer
+  const [sessionSeconds, setSessionSeconds] = useState(0);
+  const activeSecondsRef = useRef(0);
+  const flushedRef = useRef(false);
+
+  useEffect(() => {
+    setSessionSeconds(0);
+    activeSecondsRef.current = 0;
+    flushedRef.current = false;
+
+    const id = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        activeSecondsRef.current += 1;
+        setSessionSeconds(activeSecondsRef.current);
+      }
+    }, 1000);
+
+    const flush = () => {
+      if (!flushedRef.current && activeSecondsRef.current > 0) {
+        flushedRef.current = true;
+        recordStudySession(selectedSubject?.name || `${currentStream} Core`, activeSecondsRef.current);
+      }
+    };
+    window.addEventListener('beforeunload', flush);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener('beforeunload', flush);
+      flush();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Career Guidance filter
+  const [careerCat, setCareerCat] = useState<'All' | CareerGuideItem['category']>('All');
+
+  // CBT Mock Simulator state (filtered strictly by stream + subject!)
+  const [mockSubjectFilter, setMockSubjectFilter] = useState<string>('All');
   const [simIndex, setSimIndex] = useState(0);
   const [simAnswers, setSimAnswers] = useState<Record<number, number>>({});
   const [simMarked, setSimMarked] = useState<Record<number, boolean>>({});
@@ -67,19 +196,84 @@ export const PucDashboard: React.FC = () => {
   const [simSubmitted, setSimSubmitted] = useState(false);
   const [simSeconds, setSimSeconds] = useState(15 * 60);
 
-  // Entrance Track selector
-  const [entranceGoal, setEntranceGoal] = useState<'KCET' | 'NEET' | 'JEE Main' | 'CA Foundation' | 'CLAT / CUET'>(
-    currentStream === 'Commerce' ? 'CA Foundation' : currentStream === 'Arts / Humanities' ? 'CLAT / CUET' : 'KCET'
+  // PYQ filters (strictly separated from mock simulator)
+  const [pyqSubject, setPyqSubject] = useState('All');
+  const [pyqYear, setPyqYear] = useState('All');
+  const [viewingPyq, setViewingPyq] = useState<PreviousYearPaper | null>(null);
+
+  // Practical Labs subject filter
+  const [labSubjectFilter, setLabSubjectFilter] = useState('All');
+
+  const streamSubjects = useMemo(
+    () => getPucSubjectsForProfile(currentStream, scienceCombo),
+    [currentStream, scienceCombo]
   );
 
-  // AI Mentor
-  const [aiInput, setAiInput] = useState('');
-  const [aiMessages, setAiMessages] = useState<{ sender: 'user' | 'ai'; text: string }[]>([
-    {
-      sender: 'ai',
-      text: `Welcome ${student.name}! I am your ${student.classLevel} (${currentStream}) AI Mentor. Ask for 5-mark board derivations, Organic mechanisms, Accountancy adjustments, or History essay outlines.`,
-    },
-  ]);
+  const roadmapLevels = useMemo(
+    () => getPucRoadmapLevels(currentStream, scienceCombo),
+    [currentStream, scienceCombo]
+  );
+
+  // Strict level unlocking
+  const { completedLevels, unlockedUpTo } = useMemo(() => {
+    const done: number[] = [];
+    let maxUnlocked = 1;
+    for (const lvl of roadmapLevels) {
+      const ok = lvl.requiredChapterIds.every(
+        (id) => completedChapterIds.includes(id) && passedQuizChapterIds.includes(id)
+      );
+      if (ok) {
+        done.push(lvl.level);
+        if (lvl.level === maxUnlocked && maxUnlocked < roadmapLevels.length) {
+          maxUnlocked += 1;
+        }
+      } else {
+        break;
+      }
+    }
+    return { completedLevels: done, unlockedUpTo: maxUnlocked };
+  }, [roadmapLevels, completedChapterIds, passedQuizChapterIds]);
+
+  // Stream-specific Entrance Exams
+  const streamEntrances = useMemo(() => {
+    return PUC_ENTRANCE_EXAMS.filter((ex) => {
+      if (ex.stream !== currentStream) return false;
+      if (currentStream === 'Science') {
+        if (scienceCombo === 'PCMB' && ex.comboTag === 'Engineering / Math / CS') return true;
+        if (scienceCombo === 'PCMC' && ex.comboTag === 'Biology') return false;
+      }
+      return true;
+    });
+  }, [currentStream, scienceCombo]);
+
+  // Stream + Subject-combo specific CBT Mock Questions
+  const streamMockPool = useMemo(() => {
+    return PUC_MOCK_EXAM_QUESTIONS.filter((q) => {
+      if (q.stream !== currentStream) return false;
+      if (currentStream === 'Science') {
+        if (scienceCombo === 'PCMB' && q.subject === 'Computer Science') return false;
+        if (scienceCombo === 'PCMC' && q.subject === 'Biology') return false;
+      }
+      return true;
+    });
+  }, [currentStream, scienceCombo]);
+
+  const mockSubjectTabs = useMemo(
+    () => ['All', ...Array.from(new Set(streamMockPool.map((q) => q.subject)))],
+    [streamMockPool]
+  );
+
+  const activeMockQuestions = useMemo(() => {
+    if (mockSubjectFilter === 'All') return streamMockPool;
+    return streamMockPool.filter((q) => q.subject === mockSubjectFilter);
+  }, [streamMockPool, mockSubjectFilter]);
+
+  useEffect(() => {
+    setSimIndex(0);
+    setSimAnswers({});
+    setSimMarked({});
+    setSimSubmitted(false);
+  }, [mockSubjectFilter, currentStream, scienceCombo]);
 
   useEffect(() => {
     if (activeTab !== 'simulator' || simSubmitted) return;
@@ -87,36 +281,39 @@ export const PucDashboard: React.FC = () => {
     return () => clearInterval(id);
   }, [activeTab, simSubmitted]);
 
-  const streamSubjects = useMemo(
-    () => PUC_SUBJECTS.filter((s) => s.stream === currentStream),
-    [currentStream]
-  );
+  const streamLabs = useMemo(() => {
+    return PUC_PRACTICAL_LABS.filter((l) => {
+      if (l.stream !== currentStream) return false;
+      if (currentStream === 'Science') {
+        if (scienceCombo === 'PCMB' && l.subject === 'Computer Science') return false;
+        if (scienceCombo === 'PCMC' && l.subject === 'Biology') return false;
+      }
+      if (labSubjectFilter !== 'All' && l.subject !== labSubjectFilter) return false;
+      return true;
+    });
+  }, [currentStream, scienceCombo, labSubjectFilter]);
 
-  const pucResources = useMemo(() => LEARNING_RESOURCES.filter((r) => r.level === 'puc'), []);
+  const streamPyqs = useMemo(() => {
+    return PUC_PYQS.filter((p) => {
+      if (p.stream !== currentStream) return false;
+      if (pyqSubject !== 'All' && p.subject !== pyqSubject) return false;
+      if (pyqYear !== 'All' && String(p.year) !== pyqYear) return false;
+      return true;
+    });
+  }, [currentStream, pyqSubject, pyqYear]);
 
   const simScore = useMemo(() => {
     let score = 0;
-    PUC_MOCK_EXAM_QUESTIONS.forEach((q, idx) => {
+    activeMockQuestions.forEach((q, idx) => {
       if (simAnswers[idx] === undefined) return;
       if (simAnswers[idx] === q.correctIndex) score += 4;
       else if (simNegative) score -= 1;
     });
     return score;
-  }, [simAnswers, simNegative]);
+  }, [activeMockQuestions, simAnswers, simNegative]);
 
-  const sendAiPrompt = (custom?: string) => {
-    const query = (custom ?? aiInput).trim();
-    if (!query) return;
-    setAiMessages((prev) => [...prev, { sender: 'user', text: query }]);
-    setAiInput('');
-    setTimeout(() => {
-      let reply = `PUC ${currentStream} Mentor Analysis for "${query}":\n• Board Weightage: High-frequency 5-mark / 8-mark question.\n• Structure: State the law/principle clearly, write labeled equations or balance-sheet format, and highlight the final boxed result.`;
-      if (query.toLowerCase().includes('gauss')) {
-        reply = 'Gauss’s Law Derivation Steps:\n1. Consider a spherical Gaussian surface of radius r around charge +q.\n2. Electric field E is radially outward and parallel to dA (θ = 0°).\n3. Φ = ∮ E·dA = E (4πr²) = q/ε₀ → E = q / (4πε₀r²).';
-      }
-      setAiMessages((prev) => [...prev, { sender: 'ai', text: reply }]);
-    }, 300);
-  };
+  const totalStudySeconds = Object.values(studySecondsBySubject).reduce((a, b) => a + b, 0) + sessionSeconds;
+  const globalStudyFormatted = formatHHMMSS(sessionSeconds);
 
   const formatClock = (sec: number) => {
     const m = Math.floor(sec / 60).toString().padStart(2, '0');
@@ -125,26 +322,29 @@ export const PucDashboard: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-100 flex">
-      {/* Sidebar */}
+    <div className="relative min-h-screen bg-gradient-to-br from-purple-50 via-white to-amber-50/40 flex overflow-x-hidden">
+      <ThreeUniverseBackground theme="career" className="fixed inset-0 z-0 opacity-55" />
+
+      {/* Complete Light-Themed Sidebar (No dark backgrounds!) */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-72 bg-slate-950 text-slate-200 flex flex-col transition-transform lg:translate-x-0 lg:static ${
+        className={`fixed inset-y-0 left-0 z-40 w-72 bg-white/95 backdrop-blur-md text-slate-800 border-r border-purple-100 flex flex-col transition-transform lg:translate-x-0 lg:static shadow-sm ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="h-16 px-5 flex items-center justify-between border-b border-slate-800">
-          <Link to="/" className="flex items-center gap-2.5 text-white">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-600 to-amber-500 flex items-center justify-center">
+        <div className="h-16 px-5 flex items-center justify-between border-b border-purple-100 bg-gradient-to-r from-purple-50 to-amber-50/70">
+          <Link to="/" className="flex items-center gap-2.5 text-slate-900">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-600 to-amber-500 text-white flex items-center justify-center shadow-sm">
               <GraduationCap className="w-5 h-5" />
             </div>
             <div>
               <span className="font-display font-extrabold text-base block leading-none">ANVIKSHA PUC</span>
-              <span className="text-[10px] text-amber-300 font-semibold">
+              <span className="text-[10px] text-violet-700 font-bold">
                 {student.classLevel} • {currentStream}
+                {currentStream === 'Science' ? ` (${scienceCombo})` : ''}
               </span>
             </div>
           </Link>
-          <button onClick={() => setSidebarOpen(false)} className="lg:hidden text-slate-400">
+          <button onClick={() => setSidebarOpen(false)} className="lg:hidden text-slate-500">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -159,12 +359,13 @@ export const PucDashboard: React.FC = () => {
                 onClick={() => {
                   setActiveTab(item.id);
                   setSelectedChapter(null);
+                  setActiveLevel(null);
                   setSidebarOpen(false);
                 }}
-                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${
                   active
-                    ? 'bg-violet-700 text-white shadow'
-                    : 'text-slate-300 hover:bg-slate-900 hover:text-white'
+                    ? 'bg-gradient-to-r from-purple-100 via-indigo-50 to-sky-100 text-violet-800 border border-purple-200 shadow-xs'
+                    : 'text-slate-600 hover:bg-purple-50/70 hover:text-violet-700'
                 }`}
               >
                 <Icon className="w-4 h-4 shrink-0" />
@@ -174,19 +375,13 @@ export const PucDashboard: React.FC = () => {
           })}
         </nav>
 
-        <div className="p-4 border-t border-slate-800 space-y-2">
-          <button
-            onClick={() => navigate('/onboarding')}
-            className="w-full py-2 px-3 rounded-xl bg-slate-900 border border-slate-700 hover:bg-slate-800 text-xs font-semibold text-violet-300 cursor-pointer"
-          >
-            Switch Stream / Class
-          </button>
+        <div className="p-4 border-t border-purple-100">
           <button
             onClick={() => {
               logout();
               navigate('/');
             }}
-            className="w-full py-2 px-3 rounded-xl text-xs font-semibold text-rose-400 hover:bg-slate-900 flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full py-2 px-3 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center justify-center gap-2 cursor-pointer"
           >
             <LogOut className="w-4 h-4" /> Sign Out
           </button>
@@ -194,10 +389,10 @@ export const PucDashboard: React.FC = () => {
       </aside>
 
       {/* Main Content */}
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-30 h-16 bg-white border-b border-slate-200 px-4 sm:px-8 flex items-center justify-between">
+      <div className="relative z-10 flex-1 flex flex-col min-w-0">
+        <header className="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur border-b border-purple-100 px-4 sm:px-8 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <button onClick={() => setSidebarOpen(true)} className="lg:hidden p-2 rounded-lg border border-slate-200">
+            <button onClick={() => setSidebarOpen(true)} className="lg:hidden p-2 rounded-lg border border-slate-200 text-slate-700">
               <Menu className="w-5 h-5" />
             </button>
             <div>
@@ -205,94 +400,156 @@ export const PucDashboard: React.FC = () => {
                 {PUC_NAV.find((n) => n.id === activeTab)?.label}
               </h1>
               <p className="text-[11px] text-slate-500">
-                {student.classLevel} • {currentStream} Stream • {student.board}
+                {student.classLevel} • {currentStream}
+                {currentStream === 'Science' ? ` (${scienceCombo})` : ''} • {student.board}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-violet-100 text-violet-800 text-xs font-bold">
-              <Sparkles className="w-3.5 h-3.5" /> Target: 95%+ Board &amp; {entranceGoal}
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-emerald-50 to-sky-50 border border-emerald-200 text-emerald-900 text-xs font-mono font-extrabold">
+              <Clock className="w-3.5 h-3.5 text-emerald-600 animate-pulse" />
+              <span className="hidden sm:inline font-sans font-bold text-[11px] text-emerald-700">STUDY TIME</span>
+              <span>{globalStudyFormatted}</span>
             </div>
-            <div className="w-9 h-9 rounded-full bg-violet-700 text-white font-bold text-xs flex items-center justify-center">
+
+            {currentStream === 'Science' && (
+              <div className="hidden md:flex items-center gap-1 bg-purple-50 p-1 rounded-xl border border-purple-200 text-xs font-bold">
+                {(['PCMB', 'PCMC'] as PucScienceCombo[]).map((combo) => (
+                  <button
+                    key={combo}
+                    onClick={() =>
+                      updateStudentPreferences({
+                        category: 'puc',
+                        classLevel: student.classLevel,
+                        board: student.board,
+                        stream: 'Science',
+                        scienceCombo: combo,
+                        language: student.language,
+                      })
+                    }
+                    className={`px-2.5 py-1 rounded-lg cursor-pointer transition ${
+                      scienceCombo === combo ? 'bg-violet-600 text-white' : 'text-slate-600'
+                    }`}
+                  >
+                    {combo}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-violet-600 to-indigo-500 text-white font-bold text-xs flex items-center justify-center">
               {student.name.slice(0, 2).toUpperCase()}
             </div>
           </div>
         </header>
 
-        <main className="p-4 sm:p-8 max-w-7xl w-full mx-auto space-y-6">
-          {/* HUB */}
+        <main className="p-4 sm:p-8 max-w-7xl w-full mx-auto space-y-6 pb-24">
+          {/* HUB: LIGHT CAREER WELCOME BANNER + 3D NUMBERED PUC ROADMAP */}
           {activeTab === 'hub' && (
             <>
-              <div className="rounded-3xl bg-gradient-to-r from-slate-900 via-violet-950 to-indigo-950 text-white p-6 sm:p-8 shadow-xl grid lg:grid-cols-12 gap-6 items-center">
-                <div className="lg:col-span-8 space-y-3">
+              <div className="rounded-3xl bg-gradient-to-r from-purple-100 via-sky-50 to-amber-50 text-slate-900 p-6 sm:p-8 shadow-sm border border-purple-200 grid lg:grid-cols-12 gap-6 items-center">
+                <div className="lg:col-span-8 space-y-2.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold">
+                    <span className="px-3 py-1 rounded-full bg-white border border-purple-200 text-violet-800 text-xs font-bold">
                       {student.classLevel} • {currentStream}
+                      {currentStream === 'Science' ? ` (${scienceCombo})` : ''}
                     </span>
-                    <span className="px-3 py-1 rounded-full bg-white/10 text-xs font-semibold">
-                      {student.board}
+                    <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
+                      Light Academic &amp; Career Universe
                     </span>
                   </div>
-                  <h2 className="font-display text-2xl sm:text-3xl font-extrabold">
-                    Welcome, {student.name} — Higher Secondary Scholar Hub
+                  <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900">
+                    Welcome, {student.name} — Explore Your Academic Future ✨
                   </h2>
-                  <p className="text-sm text-slate-300 max-w-2xl">
-                    Switch between Board Exam derivations, Entrance Mock Simulators, Practical Viva Prep, and 10-Year PYQs tailored to your {currentStream} stream.
+                  <p className="text-sm text-slate-700 max-w-2xl">
+                    Progress through Level 1, Level 2, and beyond on the 3D Learning Pathway below, explore Career Guidance separately, and sharpen exam readiness with stream-specific CBT mock tests.
                   </p>
-                  <div className="flex flex-wrap gap-2 pt-2">
-                    {(['Science', 'Commerce', 'Arts / Humanities'] as PucStream[]).map((st) => (
-                      <button
-                        key={st}
-                        onClick={() => {
-                          updateStudentPreferences({
-                            category: 'puc',
-                            classLevel: student.classLevel,
-                            board: student.board,
-                            stream: st,
-                            language: student.language,
-                          });
-                          setSelectedSubject(null);
-                          setSelectedChapter(null);
-                        }}
-                        className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-                          currentStream === st
-                            ? 'bg-amber-400 text-slate-950'
-                            : 'bg-white/10 text-white hover:bg-white/20'
-                        }`}
-                      >
-                        {st}
-                      </button>
-                    ))}
-                  </div>
                 </div>
 
-                <div className="lg:col-span-4 bg-white/10 border border-white/15 rounded-2xl p-5 space-y-3">
-                  <div className="text-xs font-bold text-amber-300 uppercase">Exam Readiness Index</div>
-                  <div className="font-display text-3xl font-extrabold">84% Ready</div>
-                  <div className="text-xs text-slate-300">
-                    Next Milestone: Complete {streamSubjects[0]?.name} Mock Paper &amp; Viva Sheet.
+                <div className="lg:col-span-4 grid grid-cols-2 gap-3 text-center">
+                  <div className="p-4 rounded-2xl bg-white/90 border border-purple-200">
+                    <div className="text-xs font-bold text-slate-500">Roadmap Progress</div>
+                    <div className="font-display text-2xl font-extrabold text-violet-700 mt-1">
+                      {completedLevels.length}/{roadmapLevels.length} Levels
+                    </div>
                   </div>
                   <button
-                    onClick={() => setActiveTab('simulator')}
-                    className="w-full py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs cursor-pointer hover:bg-amber-300"
+                    type="button"
+                    onClick={() => setActiveTab('careers')}
+                    className="p-4 rounded-2xl bg-white/90 border border-amber-200 hover:bg-amber-50 transition cursor-pointer"
                   >
-                    Launch Mock Simulator →
+                    <div className="text-xs font-bold text-amber-800">Career Explorer</div>
+                    <div className="font-display text-sm font-extrabold text-slate-900 mt-1">
+                      Open Guidance →
+                    </div>
                   </button>
                 </div>
               </div>
 
-              {/* Stream Subjects Grid */}
+              {/* Same Light-Themed 3D Numbered Roadmap (Zero career names inside roadmap!) */}
+              <Roadmap3D
+                levels={roadmapLevels}
+                unlockedUpTo={unlockedUpTo}
+                completedLevels={completedLevels}
+                mode="career"
+                onSelectLevel={(lvl) => setActiveLevel(lvl)}
+              />
+
+              {/* Inside Selected Roadmap Level */}
+              {activeLevel && (
+                <div className="bg-white rounded-3xl border-2 border-purple-300 p-6 shadow-md space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <span className="text-xs font-bold text-violet-700 uppercase">Level {activeLevel.level}</span>
+                      <h3 className="font-display text-xl font-extrabold text-slate-900">{activeLevel.subtitle}</h3>
+                    </div>
+                    <button onClick={() => setActiveLevel(null)} className="text-xs font-bold text-slate-500 cursor-pointer">
+                      Close ✕
+                    </button>
+                  </div>
+
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    {streamSubjects
+                      .filter((s) => activeLevel.subjectIds.includes(s.id))
+                      .map((subj) => (
+                        <div key={subj.id} className="p-4 rounded-2xl bg-purple-50/40 border border-purple-100 space-y-3">
+                          <div className="font-bold text-slate-900">{subj.name}</div>
+                          {subj.chapters
+                            .filter((c) => activeLevel.requiredChapterIds.includes(c.id))
+                            .map((chap) => (
+                              <div key={chap.id} className="p-3 rounded-xl bg-white border border-slate-200 flex items-center justify-between gap-2">
+                                <div className="text-xs font-bold text-slate-800">
+                                  Ch {chap.number}: {chap.title}
+                                </div>
+                                <button
+                                  onClick={() => {
+                                    setSelectedSubject(subj);
+                                    setSelectedChapter(chap);
+                                    setActiveTab('subjects');
+                                  }}
+                                  className="px-3 py-1.5 rounded-lg bg-violet-600 text-white text-xs font-bold cursor-pointer"
+                                >
+                                  Open
+                                </button>
+                              </div>
+                            ))}
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Stream Subjects Overview */}
               <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
                 {streamSubjects.map((subj) => {
                   const done = subj.chapters.filter((c) => completedChapterIds.includes(c.id)).length;
                   return (
-                    <div key={subj.id} className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm flex flex-col justify-between">
+                    <div key={subj.id} className="bg-white rounded-2xl border border-purple-100 overflow-hidden shadow-sm flex flex-col justify-between">
                       <div className={`p-5 bg-gradient-to-r ${subj.color} text-white`}>
                         <div className="text-[11px] font-bold uppercase opacity-80">{subj.stream}</div>
                         <h3 className="font-display font-extrabold text-xl mt-0.5">{subj.name}</h3>
                       </div>
-                      <div className="p-5 space-y-4">
+                      <div className="p-5 space-y-3">
                         <p className="text-xs text-slate-600">{subj.description}</p>
                         <div className="text-xs font-bold text-slate-500">
                           {done}/{subj.chapters.length} Chapters Completed
@@ -303,9 +560,9 @@ export const PucDashboard: React.FC = () => {
                             setSelectedChapter(null);
                             setActiveTab('subjects');
                           }}
-                          className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-violet-700 text-white font-bold text-xs cursor-pointer transition"
+                          className="w-full py-2.5 rounded-xl bg-purple-50 hover:bg-violet-700 text-violet-800 hover:text-white font-bold text-xs cursor-pointer transition"
                         >
-                          Open Notes &amp; Derivations
+                          Open Notes &amp; 3D Mind Maps
                         </button>
                       </div>
                     </div>
@@ -323,12 +580,9 @@ export const PucDashboard: React.FC = () => {
                   subject={selectedSubject}
                   chapter={selectedChapter}
                   isCompleted={completedChapterIds.includes(selectedChapter.id)}
-                  onToggleComplete={() => toggleCompleteChapter(selectedChapter.id)}
+                  onToggleComplete={() => {}}
                   onBack={() => setSelectedChapter(null)}
-                  onAskAi={(p) => {
-                    setActiveTab('ai');
-                    sendAiPrompt(p);
-                  }}
+                  globalStudyTimeFormatted={globalStudyFormatted}
                 />
               ) : selectedSubject ? (
                 <div className="space-y-5">
@@ -341,7 +595,7 @@ export const PucDashboard: React.FC = () => {
                   </div>
                   <div className="space-y-3">
                     {selectedSubject.chapters.map((chap) => (
-                      <div key={chap.id} className="bg-white rounded-2xl border border-slate-200 p-5 flex items-center justify-between gap-4">
+                      <div key={chap.id} className="bg-white rounded-2xl border border-purple-100 p-5 flex items-center justify-between gap-4">
                         <div>
                           <div className="text-xs font-bold text-violet-700">Chapter {chap.number} • {chap.duration}</div>
                           <div className="font-display font-bold text-lg text-slate-900">{chap.title}</div>
@@ -349,9 +603,9 @@ export const PucDashboard: React.FC = () => {
                         </div>
                         <button
                           onClick={() => setSelectedChapter(chap)}
-                          className="px-5 py-2.5 rounded-xl bg-violet-700 text-white font-bold text-xs cursor-pointer shrink-0"
+                          className="px-5 py-2.5 rounded-xl bg-violet-600 text-white font-bold text-xs cursor-pointer shrink-0"
                         >
-                          Study Chapter →
+                          Study Chapter &amp; 3D Mind Map →
                         </button>
                       </div>
                     ))}
@@ -360,7 +614,7 @@ export const PucDashboard: React.FC = () => {
               ) : (
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
                   {streamSubjects.map((subj) => (
-                    <div key={subj.id} className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+                    <div key={subj.id} className="bg-white rounded-2xl border border-purple-100 p-6 space-y-4">
                       <span className={`inline-block px-3 py-1 rounded-lg bg-gradient-to-r ${subj.color} text-white text-xs font-bold`}>
                         {subj.stream}
                       </span>
@@ -368,7 +622,7 @@ export const PucDashboard: React.FC = () => {
                       <p className="text-xs text-slate-600">{subj.description}</p>
                       <button
                         onClick={() => setSelectedSubject(subj)}
-                        className="w-full py-2.5 rounded-xl bg-violet-700 text-white font-bold text-xs cursor-pointer"
+                        className="w-full py-2.5 rounded-xl bg-violet-600 text-white font-bold text-xs cursor-pointer"
                       >
                         View Chapters ({subj.chapters.length})
                       </button>
@@ -379,50 +633,147 @@ export const PucDashboard: React.FC = () => {
             </>
           )}
 
-          {/* ENTRANCE PREP */}
-          {activeTab === 'entrance' && (
-            <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <h2 className="font-display text-2xl font-extrabold text-slate-900">
-                    Entrance &amp; Competitive Exam Track
-                  </h2>
-                  <p className="text-xs text-slate-500 mt-1">
-                    Select your target entrance exam for curated high-weightage modules.
-                  </p>
+          {/* SEPARATE CAREER GUIDANCE SECTION (INTACT) */}
+          {activeTab === 'careers' && (
+            <div className="space-y-6">
+              <div className="bg-white rounded-3xl border border-purple-100 p-6 space-y-4">
+                <div className="flex items-center gap-2.5">
+                  <Briefcase className="w-6 h-6 text-violet-700" />
+                  <div>
+                    <h2 className="font-display text-2xl font-extrabold text-slate-900">
+                      PUC Career Guidance Explorer
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      Compare eligibility, required PUC subjects, entrance exams, degrees, skills, and opportunities across all career domains.
+                    </p>
+                  </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {(['KCET', 'NEET', 'JEE Main', 'CA Foundation', 'CLAT / CUET'] as const).map((goal) => (
+                  <button
+                    onClick={() => setCareerCat('All')}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer ${
+                      careerCat === 'All' ? 'bg-violet-700 text-white' : 'bg-purple-50 text-slate-700'
+                    }`}
+                  >
+                    All Domains
+                  </button>
+                  {CAREER_CATEGORIES.map((cat) => (
                     <button
-                      key={goal}
-                      onClick={() => setEntranceGoal(goal)}
+                      key={cat}
+                      onClick={() => setCareerCat(cat)}
                       className={`px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer ${
-                        entranceGoal === goal ? 'bg-violet-700 text-white' : 'bg-slate-100 text-slate-700'
+                        careerCat === cat ? 'bg-violet-700 text-white' : 'bg-purple-50 text-slate-700'
                       }`}
                     >
-                      {goal}
+                      {cat}
                     </button>
                   ))}
                 </div>
               </div>
 
-              <div className="grid sm:grid-cols-3 gap-5">
-                {[
-                  { title: `${entranceGoal} High-Yield Topics`, desc: 'Top 20% chapters contributing 65% of exam marks.', badge: 'Must Revise' },
-                  { title: 'Speed & Accuracy Sprint', desc: '45-second per MCQ timed drills with shortcut formulas.', badge: 'Timed Drill' },
-                  { title: 'Previous Rank Cutoffs & Planner', desc: 'Target score benchmarks and weekly mock schedule.', badge: 'Strategy' },
-                ].map((card) => (
-                  <div key={card.title} className="p-5 rounded-2xl bg-violet-50/60 border border-violet-200 space-y-3">
-                    <span className="px-2.5 py-0.5 rounded-full bg-violet-200 text-violet-900 text-[11px] font-bold">
-                      {card.badge}
+              <div className="grid md:grid-cols-2 gap-6">
+                {PUC_CAREERS.filter((c) => careerCat === 'All' || c.category === careerCat).map((career) => (
+                  <div key={career.id} className="bg-white rounded-3xl border border-purple-100 p-6 shadow-sm space-y-3">
+                    <span className="px-3 py-1 rounded-full bg-purple-100 text-violet-800 text-[11px] font-bold">
+                      {career.category}
                     </span>
-                    <h3 className="font-display font-bold text-base text-slate-900">{card.title}</h3>
-                    <p className="text-xs text-slate-600">{card.desc}</p>
+                    <h3 className="font-display font-extrabold text-lg text-slate-900">{career.title}</h3>
+                    <p className="text-xs text-slate-600 leading-relaxed">{career.overview}</p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs pt-2">
+                      <div className="p-3 rounded-xl bg-sky-50/70 border border-sky-100">
+                        <strong className="text-slate-900 block">Required Subjects:</strong>
+                        <span className="text-slate-600">{career.requiredSubjects}</span>
+                      </div>
+                      <div className="p-3 rounded-xl bg-purple-50/70 border border-purple-100">
+                        <strong className="text-slate-900 block">Eligibility:</strong>
+                        <span className="text-slate-600">{career.eligibility}</span>
+                      </div>
+                    </div>
+                    <div className="text-xs space-y-1.5 pt-1">
+                      <div>
+                        <strong className="text-indigo-700">Entrance Exams:</strong> {career.entranceExams.join(', ')}
+                      </div>
+                      <div>
+                        <strong className="text-emerald-700">Course Options:</strong> {career.courseOptions.join(' • ')}
+                      </div>
+                      <div>
+                        <strong className="text-amber-700">Key Skills:</strong> {career.skills.join(', ')}
+                      </div>
+                      <div>
+                        <strong className="text-slate-800">Career Roles:</strong> {career.opportunities.join(', ')}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* STREAM-SPECIFIC ENTRANCE PREPARATION */}
+          {activeTab === 'entrance' && (
+            <div className="space-y-6">
+              <div className="bg-white rounded-3xl border border-purple-100 p-6 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <span className="text-xs font-bold text-violet-700 uppercase">
+                    {currentStream} Stream {currentStream === 'Science' ? `(${scienceCombo})` : ''}
+                  </span>
+                  <h2 className="font-display text-2xl font-extrabold text-slate-900 mt-0.5">
+                    Stream-Specific Entrance Examinations
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Showing only examinations applicable to {currentStream}
+                    {currentStream === 'Science' ? ` (${scienceCombo})` : ''}.
+                  </p>
+                </div>
+
+                {currentStream === 'Science' && (
+                  <div className="flex items-center gap-2 text-xs font-bold">
+                    <span className="text-slate-500">Subject Track:</span>
+                    {(['PCMB', 'PCMC'] as PucScienceCombo[]).map((c) => (
+                      <button
+                        key={c}
+                        onClick={() =>
+                          updateStudentPreferences({
+                            category: 'puc',
+                            classLevel: student.classLevel,
+                            board: student.board,
+                            stream: 'Science',
+                            scienceCombo: c,
+                            language: student.language,
+                          })
+                        }
+                        className={`px-3 py-1.5 rounded-xl border cursor-pointer ${
+                          scienceCombo === c ? 'bg-violet-700 text-white border-violet-700' : 'bg-slate-50 border-slate-200'
+                        }`}
+                      >
+                        {c === 'PCMB' ? 'PCMB (Biology + Math)' : 'PCMC (Computer Science + Math)'}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="grid md:grid-cols-2 gap-6">
+                {streamEntrances.map((ex) => (
+                  <div key={ex.id} className="bg-white rounded-3xl border border-purple-100 p-6 shadow-sm space-y-3">
+                    <span className="inline-block px-3 py-1 rounded-full bg-purple-100 text-violet-800 text-xs font-bold">
+                      {ex.stream} {ex.comboTag ? `• ${ex.comboTag}` : ''}
+                    </span>
+                    <h3 className="font-display font-extrabold text-xl text-slate-900">{ex.name}</h3>
+                    <p className="text-xs text-slate-600 leading-relaxed">{ex.overview}</p>
+                    <div className="p-3.5 rounded-2xl bg-sky-50/60 border border-sky-100 text-xs space-y-1">
+                      <div>
+                        <strong>Subjects Tested:</strong> {ex.subjectsTested}
+                      </div>
+                      <div>
+                        <strong>Exam Pattern:</strong> {ex.pattern}
+                      </div>
+                    </div>
                     <button
                       onClick={() => setActiveTab('simulator')}
-                      className="text-xs font-bold text-violet-700 hover:underline cursor-pointer"
+                      className="px-4 py-2 rounded-xl bg-violet-600 text-white font-bold text-xs cursor-pointer"
                     >
-                      Practice in Simulator →
+                      Launch {currentStream} Mock Simulator →
                     </button>
                   </div>
                 ))}
@@ -430,200 +781,317 @@ export const PucDashboard: React.FC = () => {
             </div>
           )}
 
-          {/* CBT / OMR MOCK TEST SIMULATOR */}
+          {/* STREAM & SUBJECT-SPECIFIC CBT / OMR MOCK SIMULATOR */}
           {activeTab === 'simulator' && (
-            <div className="grid lg:grid-cols-12 gap-6">
-              <div className="lg:col-span-8 bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 space-y-6">
-                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
-                  <div>
-                    <span className="text-xs font-bold text-violet-700">
-                      Question {simIndex + 1} of {PUC_MOCK_EXAM_QUESTIONS.length} • {PUC_MOCK_EXAM_QUESTIONS[simIndex].subject}
-                    </span>
-                    <h2 className="font-display font-bold text-lg text-slate-900 mt-1">
-                      {PUC_MOCK_EXAM_QUESTIONS[simIndex].question}
-                    </h2>
-                  </div>
-                  <div className="px-3.5 py-1.5 rounded-xl bg-slate-900 text-amber-300 font-mono font-bold text-sm">
-                    ⏱ {formatClock(simSeconds)}
-                  </div>
-                </div>
-
-                <div className="space-y-3">
-                  {PUC_MOCK_EXAM_QUESTIONS[simIndex].options.map((opt, oIdx) => {
-                    const selected = simAnswers[simIndex] === oIdx;
-                    const correct = oIdx === PUC_MOCK_EXAM_QUESTIONS[simIndex].correctIndex;
-                    let cls = 'bg-slate-50 border-slate-200 hover:border-violet-400';
-                    if (simSubmitted) {
-                      if (correct) cls = 'bg-emerald-50 border-emerald-500 font-bold text-emerald-900';
-                      else if (selected) cls = 'bg-rose-50 border-rose-400 text-rose-900';
-                    } else if (selected) {
-                      cls = 'bg-violet-50 border-violet-700 font-bold text-violet-900';
-                    }
-                    return (
-                      <button
-                        key={oIdx}
-                        disabled={simSubmitted}
-                        onClick={() => setSimAnswers((p) => ({ ...p, [simIndex]: oIdx }))}
-                        className={`w-full p-4 rounded-2xl border-2 text-left text-sm transition cursor-pointer ${cls}`}
-                      >
-                        {String.fromCharCode(65 + oIdx)}. {opt}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {simSubmitted && (
-                  <div className="p-4 rounded-2xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-950">
-                    <strong>Solution:</strong> {PUC_MOCK_EXAM_QUESTIONS[simIndex].explanation}
-                  </div>
-                )}
-
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
-                  <div className="flex gap-2">
+            <div className="space-y-4">
+              <div className="bg-white rounded-2xl border border-purple-100 p-4 flex flex-wrap items-center justify-between gap-3">
+                <span className="text-xs font-bold text-slate-700">
+                  {currentStream} {currentStream === 'Science' ? `(${scienceCombo})` : ''} Subject Filter:
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {mockSubjectTabs.map((sub) => (
                     <button
-                      disabled={simIndex === 0}
-                      onClick={() => setSimIndex((i) => i - 1)}
-                      className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold disabled:opacity-40 cursor-pointer"
+                      key={sub}
+                      onClick={() => setMockSubjectFilter(sub)}
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer ${
+                        mockSubjectFilter === sub ? 'bg-violet-600 text-white' : 'bg-purple-50 text-slate-700'
+                      }`}
                     >
-                      Previous
+                      {sub}
                     </button>
-                    <button
-                      onClick={() => setSimMarked((p) => ({ ...p, [simIndex]: !p[simIndex] }))}
-                      className="px-4 py-2 rounded-xl bg-amber-100 text-amber-900 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      <Flag className="w-3.5 h-3.5" /> {simMarked[simIndex] ? 'Unmark Review' : 'Mark for Review'}
-                    </button>
-                  </div>
-
-                  {simIndex < PUC_MOCK_EXAM_QUESTIONS.length - 1 ? (
-                    <button
-                      onClick={() => setSimIndex((i) => i + 1)}
-                      className="px-5 py-2 rounded-xl bg-violet-700 text-white text-xs font-bold cursor-pointer"
-                    >
-                      Save &amp; Next →
-                    </button>
-                  ) : !simSubmitted ? (
-                    <button
-                      onClick={() => setSimSubmitted(true)}
-                      className="px-6 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer"
-                    >
-                      Submit Mock Exam
-                    </button>
-                  ) : (
-                    <button
-                      onClick={() => {
-                        setSimAnswers({});
-                        setSimMarked({});
-                        setSimSubmitted(false);
-                        setSimIndex(0);
-                        setSimSeconds(15 * 60);
-                      }}
-                      className="px-5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer"
-                    >
-                      Restart Simulator
-                    </button>
-                  )}
+                  ))}
                 </div>
               </div>
 
-              {/* Question Palette */}
-              <div className="lg:col-span-4 bg-white rounded-3xl border border-slate-200 p-6 space-y-5">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-display font-bold text-base">Question Palette</h3>
-                  <label className="text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={simNegative}
-                      onChange={(e) => setSimNegative(e.target.checked)}
-                    />
-                    +4 / -1 Marking
-                  </label>
+              <div className="grid lg:grid-cols-12 gap-6">
+                <div className="lg:col-span-8 bg-white rounded-3xl border border-purple-100 p-6 sm:p-8 space-y-6">
+                  {activeMockQuestions[simIndex] && (
+                    <>
+                      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+                        <div>
+                          <span className="text-xs font-bold text-violet-700">
+                            Question {simIndex + 1} of {activeMockQuestions.length} • {activeMockQuestions[simIndex].subject}
+                          </span>
+                          <h2 className="font-display font-bold text-lg text-slate-900 mt-1">
+                            {activeMockQuestions[simIndex].question}
+                          </h2>
+                        </div>
+                        <div className="px-3.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-mono font-bold text-sm">
+                          ⏱ {formatClock(simSeconds)}
+                        </div>
+                      </div>
+
+                      <div className="space-y-3">
+                        {activeMockQuestions[simIndex].options.map((opt, oIdx) => {
+                          const selected = simAnswers[simIndex] === oIdx;
+                          const correct = oIdx === activeMockQuestions[simIndex].correctIndex;
+                          let cls = 'bg-slate-50 border-slate-200 hover:border-violet-400';
+                          if (simSubmitted) {
+                            if (correct) cls = 'bg-emerald-50 border-emerald-500 font-bold text-emerald-900';
+                            else if (selected) cls = 'bg-rose-50 border-rose-400 text-rose-900';
+                          } else if (selected) {
+                            cls = 'bg-purple-50 border-violet-600 font-bold text-violet-900';
+                          }
+                          return (
+                            <button
+                              key={oIdx}
+                              disabled={simSubmitted}
+                              onClick={() => setSimAnswers((p) => ({ ...p, [simIndex]: oIdx }))}
+                              className={`w-full p-4 rounded-2xl border-2 text-left text-sm transition cursor-pointer ${cls}`}
+                            >
+                              {String.fromCharCode(65 + oIdx)}. {opt}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {simSubmitted && (
+                        <div className="p-4 rounded-2xl bg-sky-50 border border-sky-200 text-xs text-sky-950">
+                          <strong>Solution:</strong> {activeMockQuestions[simIndex].explanation}
+                        </div>
+                      )}
+
+                      <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
+                        <div className="flex gap-2">
+                          <button
+                            disabled={simIndex === 0}
+                            onClick={() => setSimIndex((i) => i - 1)}
+                            className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold disabled:opacity-40 cursor-pointer"
+                          >
+                            Previous
+                          </button>
+                          <button
+                            onClick={() => setSimMarked((p) => ({ ...p, [simIndex]: !p[simIndex] }))}
+                            className="px-4 py-2 rounded-xl bg-amber-100 text-amber-900 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <Flag className="w-3.5 h-3.5" /> {simMarked[simIndex] ? 'Unmark Review' : 'Mark for Review'}
+                          </button>
+                        </div>
+
+                        {simIndex < activeMockQuestions.length - 1 ? (
+                          <button
+                            onClick={() => setSimIndex((i) => i + 1)}
+                            className="px-5 py-2 rounded-xl bg-violet-600 text-white text-xs font-bold cursor-pointer"
+                          >
+                            Save &amp; Next →
+                          </button>
+                        ) : !simSubmitted ? (
+                          <button
+                            onClick={() => setSimSubmitted(true)}
+                            className="px-6 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer"
+                          >
+                            Submit Mock Exam
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => {
+                              setSimAnswers({});
+                              setSimMarked({});
+                              setSimSubmitted(false);
+                              setSimIndex(0);
+                              setSimSeconds(15 * 60);
+                            }}
+                            className="px-5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold cursor-pointer"
+                          >
+                            Restart Simulator
+                          </button>
+                        )}
+                      </div>
+                    </>
+                  )}
                 </div>
 
-                <div className="grid grid-cols-5 gap-2">
-                  {PUC_MOCK_EXAM_QUESTIONS.map((_, idx) => {
-                    const answered = simAnswers[idx] !== undefined;
-                    const marked = simMarked[idx];
-                    return (
-                      <button
-                        key={idx}
-                        onClick={() => setSimIndex(idx)}
-                        className={`h-10 rounded-xl font-bold text-xs border cursor-pointer ${
-                          simIndex === idx ? 'ring-2 ring-violet-600 ' : ''
-                        }${
-                          marked
-                            ? 'bg-amber-400 text-slate-950 border-amber-500'
-                            : answered
-                            ? 'bg-emerald-500 text-white border-emerald-600'
-                            : 'bg-slate-100 text-slate-700 border-slate-200'
-                        }`}
-                      >
-                        {idx + 1}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {simSubmitted && (
-                  <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-1">
-                    <div className="text-xs font-bold text-emerald-800">Final Mock Score</div>
-                    <div className="font-display text-3xl font-extrabold text-emerald-900">
-                      {simScore} / {PUC_MOCK_EXAM_QUESTIONS.length * 4}
-                    </div>
+                {/* Question Palette */}
+                <div className="lg:col-span-4 bg-white rounded-3xl border border-purple-100 p-6 space-y-5">
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-display font-bold text-base">OMR / CBT Palette</h3>
+                    <label className="text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={simNegative}
+                        onChange={(e) => setSimNegative(e.target.checked)}
+                      />
+                      +4 / -1 Marking
+                    </label>
                   </div>
-                )}
+
+                  <div className="grid grid-cols-5 gap-2">
+                    {activeMockQuestions.map((_, idx) => {
+                      const answered = simAnswers[idx] !== undefined;
+                      const marked = simMarked[idx];
+                      return (
+                        <button
+                          key={idx}
+                          onClick={() => setSimIndex(idx)}
+                          className={`h-10 rounded-xl font-bold text-xs border cursor-pointer ${
+                            simIndex === idx ? 'ring-2 ring-violet-600 ' : ''
+                          }${
+                            marked
+                              ? 'bg-amber-300 text-slate-950 border-amber-400'
+                              : answered
+                              ? 'bg-emerald-500 text-white border-emerald-600'
+                              : 'bg-slate-100 text-slate-700 border-slate-200'
+                          }`}
+                        >
+                          {idx + 1}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {simSubmitted && (
+                    <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-1">
+                      <div className="text-xs font-bold text-emerald-800">Final Mock Score</div>
+                      <div className="font-display text-3xl font-extrabold text-emerald-900">
+                        {simScore} / {activeMockQuestions.length * 4}
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           )}
 
           {/* PRACTICAL LABS & CASE STUDIES */}
           {activeTab === 'labs' && (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {[
-                { title: 'Physics: Meter Bridge & Resistivity Lab', stream: 'Science', detail: 'Circuit diagram, observation table & 10 Viva questions.' },
-                { title: 'Chemistry: KMnO₄ Redox Titration', stream: 'Science', detail: 'End-point colour change, molarity calculation & salt analysis.' },
-                { title: 'Accountancy: Cash Flow Statement Case Study', stream: 'Commerce', detail: 'Operating, Investing & Financing activity ledger adjustments.' },
-                { title: 'Business Studies: Marketing Mix Project', stream: 'Commerce', detail: '4Ps practical viva & real-world brand evaluation rubric.' },
-                { title: 'History: Archaeological Epigraphy Project', stream: 'Arts / Humanities', detail: 'Hampi inscriptions, source criticism & viva prep.' },
-                { title: 'Political Science: Election Commission Survey', stream: 'Arts / Humanities', detail: 'Electoral reforms case report & 6-mark viva guide.' },
-              ].map((lab) => (
-                <div key={lab.title} className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
-                  <span className="px-2.5 py-0.5 rounded-full bg-violet-100 text-violet-800 text-[11px] font-bold">
-                    {lab.stream} Practical
-                  </span>
-                  <h3 className="font-display font-bold text-base text-slate-900">{lab.title}</h3>
-                  <p className="text-xs text-slate-600">{lab.detail}</p>
-                  <div className="text-xs font-bold text-emerald-600 flex items-center gap-1">
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Lab Manual &amp; Viva Ready
-                  </div>
+            <div className="space-y-6">
+              <div className="bg-white rounded-3xl border border-purple-100 p-6 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-display font-extrabold text-xl text-slate-900">
+                    {currentStream} Practical Labs &amp; Case Studies
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Step-by-step equipment, procedure, observations, conclusions, and verified interactive lab/video links.
+                  </p>
                 </div>
-              ))}
+                <select
+                  value={labSubjectFilter}
+                  onChange={(e) => setLabSubjectFilter(e.target.value)}
+                  className="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white"
+                >
+                  <option value="All">All {currentStream} Subjects</option>
+                  {streamSubjects.map((s) => (
+                    <option key={s.id} value={s.name}>{s.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-5">
+                {streamLabs.map((lab) => (
+                  <div key={lab.id} className="bg-white rounded-3xl border border-purple-100 p-6 shadow-sm space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <span className="px-2.5 py-0.5 rounded-full bg-purple-100 text-violet-800 text-[11px] font-bold">
+                          {lab.subject} • {lab.type}
+                        </span>
+                        <h3 className="font-display font-extrabold text-lg text-slate-900 mt-1">{lab.title}</h3>
+                      </div>
+                      <a
+                        href={lab.externalUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-xs inline-flex items-center gap-1.5"
+                      >
+                        {lab.videoTitle} ({lab.externalSource}) <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    </div>
+
+                    <div className="grid md:grid-cols-2 gap-4 text-xs">
+                      <div className="p-4 rounded-2xl bg-sky-50/50 border border-sky-100 space-y-1.5">
+                        <strong className="text-slate-900 block">Equipment / Materials Required:</strong>
+                        <ul className="list-disc pl-4 text-slate-700 space-y-0.5">
+                          {lab.equipment.map((eq) => (
+                            <li key={eq}>{eq}</li>
+                          ))}
+                        </ul>
+                      </div>
+                      <div className="p-4 rounded-2xl bg-purple-50/50 border border-purple-100 space-y-1.5">
+                        <strong className="text-slate-900 block">Step-by-Step Procedure:</strong>
+                        <ol className="list-decimal pl-4 text-slate-700 space-y-0.5">
+                          {lab.procedure.map((step) => (
+                            <li key={step}>{step}</li>
+                          ))}
+                        </ol>
+                      </div>
+                    </div>
+
+                    <div className="grid md:grid-cols-2 gap-4 text-xs">
+                      <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950">
+                        <strong>Observations:</strong> {lab.observations}
+                      </div>
+                      <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-950 flex items-start gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                        <span>
+                          <strong>Conclusion:</strong> {lab.conclusion}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
 
-          {/* PYQs */}
+          {/* PREVIOUS YEAR QUESTION PAPERS (SEPARATE FROM MOCKS, ZERO QUIZZES) */}
           {activeTab === 'pyqs' && (
-            <div className="bg-white rounded-3xl border border-slate-200 p-6 space-y-4">
-              <h2 className="font-display text-xl font-extrabold text-slate-900">
-                10-Year Previous Board &amp; Entrance Question Papers
-              </h2>
-              <div className="grid sm:grid-cols-2 gap-4">
-                {[
-                  { year: '2025 March Annual Exam', sub: `${currentStream} Complete Blueprint + Marking Scheme` },
-                  { year: '2024 Model Question Paper', sub: 'KSEAB / NCERT Official Pattern Solved' },
-                  { year: '2023 Supplementary & Topper Scripts', sub: 'Annotated 98/100 answer presentation guide' },
-                  { year: '2022–2016 Question Archive', sub: 'Chapter-wise sorted 1, 2, 3 & 5-mark questions' },
-                ].map((p) => (
-                  <div key={p.year} className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
-                    <div>
-                      <div className="font-bold text-sm text-slate-900">{p.year}</div>
-                      <div className="text-xs text-slate-500 mt-0.5">{p.sub}</div>
+            <div className="space-y-6">
+              <div className="bg-white rounded-3xl border border-purple-100 p-6 space-y-4">
+                <div>
+                  <h2 className="font-display text-2xl font-extrabold text-slate-900">
+                    {currentStream} Previous Year Question Papers (PYQs)
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Authentic board papers and official model blueprints separated strictly by stream ({currentStream}). Quizzes are excluded from this archive.
+                  </p>
+                </div>
+
+                <div className="grid sm:grid-cols-2 gap-3">
+                  <select
+                    value={pyqSubject}
+                    onChange={(e) => setPyqSubject(e.target.value)}
+                    className="px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold bg-white"
+                  >
+                    <option value="All">All {currentStream} Subjects</option>
+                    {streamSubjects.map((s) => (
+                      <option key={s.id} value={s.name}>{s.name}</option>
+                    ))}
+                  </select>
+                  <select
+                    value={pyqYear}
+                    onChange={(e) => setPyqYear(e.target.value)}
+                    className="px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold bg-white"
+                  >
+                    <option value="All">All Years</option>
+                    <option value="2025">2025</option>
+                    <option value="2024">2024</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid sm:grid-cols-2 gap-5">
+                {streamPyqs.map((p) => (
+                  <div key={p.id} className="bg-white rounded-2xl border border-purple-100 p-5 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                          p.paperType === 'Authentic Previous Year Paper'
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : 'bg-amber-100 text-amber-900'
+                        }`}
+                      >
+                        {p.paperType}
+                      </span>
+                      <span className="text-xs font-bold text-slate-500">{p.year}</span>
+                    </div>
+                    <h3 className="font-display font-bold text-base text-slate-900">{p.title}</h3>
+                    <div className="text-xs text-slate-500">
+                      {p.board} • {p.subject} • {p.duration} • {p.maxMarks} Marks
                     </div>
                     <button
-                      onClick={() => setActiveTab('simulator')}
-                      className="px-3.5 py-2 rounded-xl bg-violet-700 text-white text-xs font-bold shrink-0 cursor-pointer"
+                      onClick={() => setViewingPyq(p)}
+                      className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer"
                     >
-                      Practice
+                      <Eye className="w-3.5 h-3.5" /> View / Download Paper
                     </button>
                   </div>
                 ))}
@@ -631,132 +1099,38 @@ export const PucDashboard: React.FC = () => {
             </div>
           )}
 
-          {/* AI MENTOR */}
-          {activeTab === 'ai' && (
-            <div className="bg-white rounded-3xl border border-slate-200 overflow-hidden flex flex-col h-[520px]">
-              <div className="p-4 bg-slate-950 text-white flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Bot className="w-5 h-5 text-amber-400" />
-                  <span className="font-bold text-sm">PUC AI Derivation &amp; Concept Mentor</span>
-                </div>
-                <button
-                  onClick={() => sendAiPrompt('Derive Electric Field using Gauss Law')}
-                  className="text-[11px] px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 cursor-pointer"
-                >
-                  Sample: Gauss’s Law Derivation
-                </button>
-              </div>
-              <div className="flex-1 overflow-y-auto p-5 space-y-3 bg-slate-50">
-                {aiMessages.map((m, idx) => (
-                  <div
-                    key={idx}
-                    className={`max-w-xl p-3.5 rounded-2xl text-xs sm:text-sm whitespace-pre-line ${
-                      m.sender === 'user' ? 'ml-auto bg-violet-700 text-white' : 'bg-white border border-slate-200 text-slate-800'
-                    }`}
-                  >
-                    {m.text}
-                  </div>
-                ))}
-              </div>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  sendAiPrompt();
-                }}
-                className="p-4 border-t border-slate-200 flex gap-2 bg-white"
-              >
-                <input
-                  type="text"
-                  value={aiInput}
-                  onChange={(e) => setAiInput(e.target.value)}
-                  placeholder={`Ask a ${currentStream} PUC question...`}
-                  className="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 text-sm"
-                />
-                <button type="submit" className="px-5 py-2.5 rounded-xl bg-violet-700 text-white font-bold text-sm inline-flex items-center gap-1 cursor-pointer">
-                  <Send className="w-4 h-4" /> Ask
-                </button>
-              </form>
-            </div>
-          )}
-
-          {/* PUC RESOURCES */}
-          {activeTab === 'resources' && (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {pucResources.map((r) => (
-                <div key={r.id} className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
-                  <span className="px-2.5 py-0.5 rounded-full bg-violet-100 text-violet-800 text-[11px] font-bold">
-                    {r.subject} • {r.type}
-                  </span>
-                  <h3 className="font-bold text-sm text-slate-900">{r.title}</h3>
-                  <p className="text-xs text-slate-600">{r.summary}</p>
-                  <div className="text-[11px] font-semibold text-slate-400">{r.durationOrSize}</div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* SETTINGS */}
-          {activeTab === 'settings' && (
-            <div className="bg-white rounded-3xl border border-slate-200 p-6 max-w-xl space-y-5">
-              <h2 className="font-display text-xl font-extrabold text-slate-900">PUC Class &amp; Stream Settings</h2>
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-600">Select PUC Year</label>
-                <div className="flex gap-3">
-                  {(['1st PUC', '2nd PUC'] as const).map((yr) => (
-                    <button
-                      key={yr}
-                      onClick={() =>
-                        updateStudentPreferences({
-                          category: 'puc',
-                          classLevel: yr,
-                          board: student.board,
-                          stream: currentStream,
-                          language: student.language,
-                        })
-                      }
-                      className={`px-4 py-2 rounded-xl text-xs font-bold border cursor-pointer ${
-                        student.classLevel === yr ? 'bg-violet-700 text-white border-violet-700' : 'bg-slate-50 border-slate-200'
-                      }`}
-                    >
-                      {yr}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-600">Select Stream</label>
-                <div className="flex flex-wrap gap-2">
-                  {(['Science', 'Commerce', 'Arts / Humanities'] as PucStream[]).map((st) => (
-                    <button
-                      key={st}
-                      onClick={() =>
-                        updateStudentPreferences({
-                          category: 'puc',
-                          classLevel: student.classLevel,
-                          board: student.board,
-                          stream: st,
-                          language: student.language,
-                        })
-                      }
-                      className={`px-4 py-2 rounded-xl text-xs font-bold border cursor-pointer ${
-                        currentStream === st ? 'bg-violet-700 text-white border-violet-700' : 'bg-slate-50 border-slate-200'
-                      }`}
-                    >
-                      {st}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <button
-                onClick={() => navigate('/onboarding')}
-                className="px-5 py-2.5 rounded-xl bg-violet-50 text-violet-700 font-bold text-xs cursor-pointer"
-              >
-                Open Full Onboarding Wizard
-              </button>
-            </div>
+          {/* PUC MY PROGRESS (WEEKLY LINE GRAPH + VIEW SUBJECT PROGRESS BUTTON) */}
+          {activeTab === 'progress' && (
+            <WeeklyProgressChart
+              weeklyProgress={weeklyProgress}
+              totalStudySeconds={totalStudySeconds}
+              completedChaptersCount={completedChapterIds.length}
+              accent="violet"
+            />
           )}
         </main>
       </div>
+
+      {/* Animated Floating Die-Cut PUC Cartoon Cutouts */}
+      <FloatingCompanionSystem
+        companions={PUC_PROFESSIONAL_COMPANIONS}
+        showWelcomeOnMount={true}
+        variant="cutout"
+      />
+
+      {/* Floating Voice + Attachment AI Assistant */}
+      <FloatingAiAssistant
+        studentLevelLabel={`${student.classLevel} • ${currentStream}`}
+        subjects={streamSubjects}
+        onOpenChapter={(subj, chapId) => {
+          const ch = subj.chapters.find((c) => c.id === chapId) || subj.chapters[0];
+          setSelectedSubject(subj);
+          setSelectedChapter(ch);
+          setActiveTab('subjects');
+        }}
+      />
+
+      {viewingPyq && <PyqViewerModal paper={viewingPyq} onClose={() => setViewingPyq(null)} />}
     </div>
   );
 };

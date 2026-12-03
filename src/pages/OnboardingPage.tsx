@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -17,8 +17,10 @@ import {
   ClassLevel,
   EducationCategory,
   PreferredLanguage,
+  PucScienceCombo,
   PucStream,
 } from '../types';
+import { isPrePrimary } from '../data/earlyData';
 
 const CLASS_OPTIONS: Record<EducationCategory, ClassLevel[]> = {
   early: ['Nursery', 'LKG', 'UKG', 'Class 1', 'Class 2', 'Class 3', 'Class 4', 'Class 5'],
@@ -42,8 +44,11 @@ const STREAMS: { name: PucStream; subjects: string; emoji: string }[] = [
 const LANGUAGES: { name: PreferredLanguage; native: string }[] = [
   { name: 'English', native: 'English' },
   { name: 'Kannada', native: 'ಕನ್ನಡ' },
+  { name: 'Telugu', native: 'తెలుగు' },
+  { name: 'Tamil', native: 'தமிழ்' },
   { name: 'Hindi', native: 'हिन्दी' },
-  { name: 'Other', native: 'Regional / Bilingual' },
+  { name: 'Malayalam', native: 'മലയാളം' },
+  { name: 'Other', native: 'Other Regional' },
 ];
 
 export const OnboardingPage: React.FC = () => {
@@ -54,17 +59,24 @@ export const OnboardingPage: React.FC = () => {
   const [classLevel, setClassLevel] = useState<ClassLevel>(student.classLevel || 'Nursery');
   const [board, setBoard] = useState<BoardType>(student.board || 'Karnataka State Board');
   const [stream, setStream] = useState<PucStream>(student.stream || 'Science');
+  const [scienceCombo, setScienceCombo] = useState<PucScienceCombo>(student.scienceCombo || 'PCMB');
   const [language, setLanguage] = useState<PreferredLanguage>(student.language || 'English');
   const [stepIndex, setStepIndex] = useState(0);
 
-  // Dynamically include Stream step ONLY for PUC
-  const steps =
-    category === 'puc'
-      ? ['Education Category', 'Select Class', 'Select Board', 'Select Stream', 'Preferred Language']
-      : ['Education Category', 'Select Class', 'Select Board', 'Preferred Language'];
+  // Part 1 #1 & Part 2.1: Remove Board AND Preferred Language for Nursery, LKG, UKG; keep for Classes 1-5+
+  const steps = useMemo(() => {
+    if (category === 'puc') {
+      return ['Education Category', 'Select Class', 'Select Board', 'Select Stream', 'Preferred Language'];
+    }
+    if (isPrePrimary(classLevel)) {
+      return ['Education Category', 'Select Class'];
+    }
+    return ['Education Category', 'Select Class', 'Select Board', 'Preferred Language'];
+  }, [category, classLevel]);
 
-  const currentStepName = steps[stepIndex];
-  const progressPercent = Math.round(((stepIndex + 1) / steps.length) * 100);
+  const safeStepIndex = Math.min(stepIndex, steps.length - 1);
+  const currentStepName = steps[safeStepIndex];
+  const progressPercent = Math.round(((safeStepIndex + 1) / steps.length) * 100);
 
   const handleSelectCategory = (cat: EducationCategory) => {
     setCategory(cat);
@@ -78,7 +90,8 @@ export const OnboardingPage: React.FC = () => {
       classLevel,
       board,
       stream: category === 'puc' ? stream : undefined,
-      language,
+      scienceCombo: category === 'puc' && stream === 'Science' ? scienceCombo : undefined,
+      language: isPrePrimary(classLevel) ? 'English' : language,
       onboarded: true,
     });
     navigate('/student-dashboard');
@@ -97,11 +110,10 @@ export const OnboardingPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Stepper & Progress */}
         <div className="bg-white rounded-3xl shadow-xl border border-slate-200/80 p-6 sm:p-10">
           <div className="mb-8">
             <div className="flex items-center justify-between text-xs font-bold text-indigo-700 mb-2">
-              <span>Step {stepIndex + 1} of {steps.length}: {currentStepName}</span>
+              <span>Step {safeStepIndex + 1} of {steps.length}: {currentStepName}</span>
               <span>{progressPercent}%</span>
             </div>
             <div className="h-2.5 bg-slate-100 rounded-full overflow-hidden">
@@ -115,19 +127,19 @@ export const OnboardingPage: React.FC = () => {
                 <div
                   key={label}
                   className={`text-[11px] font-semibold flex items-center gap-1 ${
-                    idx <= stepIndex ? 'text-indigo-700' : 'text-slate-400'
+                    idx <= safeStepIndex ? 'text-indigo-700' : 'text-slate-400'
                   }`}
                 >
                   <span
                     className={`w-5 h-5 rounded-full inline-flex items-center justify-center text-[10px] ${
-                      idx < stepIndex
+                      idx < safeStepIndex
                         ? 'bg-emerald-500 text-white'
-                        : idx === stepIndex
+                        : idx === safeStepIndex
                         ? 'bg-indigo-700 text-white'
                         : 'bg-slate-200 text-slate-500'
                     }`}
                   >
-                    {idx < stepIndex ? <Check className="w-3 h-3" /> : idx + 1}
+                    {idx < safeStepIndex ? <Check className="w-3 h-3" /> : idx + 1}
                   </span>
                   {label}
                 </div>
@@ -135,7 +147,6 @@ export const OnboardingPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Step Content */}
           <motion.div
             key={currentStepName}
             initial={{ opacity: 0, x: 12 }}
@@ -149,7 +160,7 @@ export const OnboardingPage: React.FC = () => {
                   Select Your Education Category
                 </h2>
                 <p className="text-sm text-slate-600 mb-6">
-                  We will customize your entire dashboard, subjects, and learning activities to match your stage.
+                  We will customize your 3D universe, subjects, and learning activities to match your stage.
                 </p>
                 <div className="grid md:grid-cols-3 gap-5">
                   {[
@@ -157,21 +168,21 @@ export const OnboardingPage: React.FC = () => {
                       id: 'early' as EducationCategory,
                       title: 'Nursery to Class 5',
                       emoji: '🎨',
-                      desc: 'Playful phonics, counting, stories, rhymes & creative games',
+                      desc: 'Cartoon Learning Universe with Sheru Bhai, stories & phonics',
                       style: 'from-amber-50 to-orange-100 border-amber-300',
                     },
                     {
                       id: 'school' as EducationCategory,
                       title: 'Classes 6 to 10',
-                      emoji: '📘',
-                      desc: 'Subject-wise notes, Science labs, quizzes & board prep',
+                      emoji: '⚡',
+                      desc: 'Superhero Adventure 3D Roadmap, Mind Maps & PYQs',
                       style: 'from-indigo-50 to-sky-100 border-indigo-300',
                     },
                     {
                       id: 'puc' as EducationCategory,
                       title: 'PUC',
                       emoji: '🎓',
-                      desc: '1st & 2nd PUC Science, Commerce, Arts & entrance tests',
+                      desc: 'Professional Career Universe, Stream Prep & CBT Simulators',
                       style: 'from-violet-50 to-purple-100 border-violet-300',
                     },
                   ].map((card) => (
@@ -229,7 +240,7 @@ export const OnboardingPage: React.FC = () => {
                   Select Your Academic Board
                 </h2>
                 <p className="text-sm text-slate-600 mb-6">
-                  Chapters, blueprints, and language textbooks adapt to your board.
+                  Chapters, blueprints, and PYQs adapt to your board.
                 </p>
                 <div className="grid sm:grid-cols-2 gap-4">
                   {BOARDS.map((b) => (
@@ -238,9 +249,7 @@ export const OnboardingPage: React.FC = () => {
                       type="button"
                       onClick={() => setBoard(b.name)}
                       className={`p-5 rounded-2xl border-2 text-left transition cursor-pointer flex items-start gap-3 ${
-                        board === b.name
-                          ? 'border-indigo-700 bg-indigo-50/70'
-                          : 'border-slate-200 hover:border-indigo-300'
+                        board === b.name ? 'border-indigo-700 bg-indigo-50/70' : 'border-slate-200 hover:border-indigo-300'
                       }`}
                     >
                       <BookOpen className="w-5 h-5 text-indigo-700 mt-0.5 shrink-0" />
@@ -251,35 +260,67 @@ export const OnboardingPage: React.FC = () => {
                     </button>
                   ))}
                 </div>
+
+                {isPrePrimary(classLevel) && (
+                  <div className="mt-6 p-4 rounded-2xl bg-amber-50 border border-amber-200 flex flex-wrap items-center gap-3 text-xs">
+                    <Compass className="w-4 h-4 text-amber-700" />
+                    <span className="font-bold text-amber-950">Ready for {classLevel}!</span>
+                    <span className="text-amber-800">({board})</span>
+                  </div>
+                )}
               </div>
             )}
 
             {currentStepName === 'Select Stream' && (
-              <div>
-                <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 mb-2">
-                  Select Your PUC Stream
-                </h2>
-                <p className="text-sm text-slate-600 mb-6">
-                  Choose your Pre-University specialization for {classLevel}.
-                </p>
-                <div className="grid md:grid-cols-3 gap-4">
-                  {STREAMS.map((s) => (
-                    <button
-                      key={s.name}
-                      type="button"
-                      onClick={() => setStream(s.name)}
-                      className={`p-5 rounded-2xl border-2 text-left transition cursor-pointer ${
-                        stream === s.name
-                          ? 'border-violet-700 bg-violet-50'
-                          : 'border-slate-200 hover:border-violet-300'
-                      }`}
-                    >
-                      <div className="text-3xl mb-2">{s.emoji}</div>
-                      <div className="font-display font-extrabold text-slate-900">{s.name}</div>
-                      <div className="text-xs text-slate-600 mt-1.5">{s.subjects}</div>
-                    </button>
-                  ))}
+              <div className="space-y-6">
+                <div>
+                  <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 mb-2">
+                    Select Your PUC Stream
+                  </h2>
+                  <p className="text-sm text-slate-600 mb-5">
+                    Choose your Pre-University specialization for {classLevel}.
+                  </p>
+                  <div className="grid md:grid-cols-3 gap-4">
+                    {STREAMS.map((s) => (
+                      <button
+                        key={s.name}
+                        type="button"
+                        onClick={() => setStream(s.name)}
+                        className={`p-5 rounded-2xl border-2 text-left transition cursor-pointer ${
+                          stream === s.name ? 'border-violet-700 bg-violet-50' : 'border-slate-200 hover:border-violet-300'
+                        }`}
+                      >
+                        <div className="text-3xl mb-2">{s.emoji}</div>
+                        <div className="font-display font-extrabold text-slate-900">{s.name}</div>
+                        <div className="text-xs text-slate-600 mt-1.5">{s.subjects}</div>
+                      </button>
+                    ))}
+                  </div>
                 </div>
+
+                {stream === 'Science' && (
+                  <div className="p-5 rounded-2xl bg-violet-50 border border-violet-200 space-y-3">
+                    <div className="font-bold text-sm text-violet-950">Select Your Science Combination</div>
+                    <div className="grid sm:grid-cols-2 gap-3">
+                      {[
+                        { id: 'PCMB' as PucScienceCombo, title: 'PCMB (Physics, Chem, Math, Biology)', sub: 'Includes NEET & KCET Medical/Agri' },
+                        { id: 'PCMC' as PucScienceCombo, title: 'PCMC (Physics, Chem, Math, Comp Science)', sub: 'Includes JEE Main/Adv & KCET Engineering' },
+                      ].map((c) => (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => setScienceCombo(c.id)}
+                          className={`p-4 rounded-2xl border-2 text-left cursor-pointer ${
+                            scienceCombo === c.id ? 'border-violet-700 bg-white shadow' : 'border-violet-200 bg-white/60'
+                          }`}
+                        >
+                          <div className="font-bold text-xs text-slate-900">{c.title}</div>
+                          <div className="text-[11px] text-slate-500 mt-1">{c.sub}</div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
@@ -289,7 +330,7 @@ export const OnboardingPage: React.FC = () => {
                   Select Preferred Learning Language
                 </h2>
                 <p className="text-sm text-slate-600 mb-6">
-                  You can always switch languages inside your dashboard settings.
+                  Available across English, Kannada, Telugu, Tamil, Hindi, Malayalam &amp; regional tracks.
                 </p>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
                   {LANGUAGES.map((lang) => (
@@ -298,9 +339,7 @@ export const OnboardingPage: React.FC = () => {
                       type="button"
                       onClick={() => setLanguage(lang.name)}
                       className={`p-5 rounded-2xl border-2 text-center transition cursor-pointer ${
-                        language === lang.name
-                          ? 'border-indigo-700 bg-indigo-50'
-                          : 'border-slate-200 hover:border-indigo-300'
+                        language === lang.name ? 'border-indigo-700 bg-indigo-50' : 'border-slate-200 hover:border-indigo-300'
                       }`}
                     >
                       <Languages className="w-5 h-5 text-indigo-600 mx-auto mb-2" />
@@ -310,14 +349,15 @@ export const OnboardingPage: React.FC = () => {
                   ))}
                 </div>
 
-                {/* Summary Pill */}
                 <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-wrap items-center gap-3 text-xs">
                   <Compass className="w-4 h-4 text-indigo-700" />
                   <span className="font-bold text-slate-800">Your Selection:</span>
                   <span className="px-2.5 py-1 rounded-full bg-white border border-slate-200 font-semibold">{classLevel}</span>
                   <span className="px-2.5 py-1 rounded-full bg-white border border-slate-200 font-semibold">{board}</span>
                   {category === 'puc' && (
-                    <span className="px-2.5 py-1 rounded-full bg-violet-100 text-violet-800 font-semibold">{stream}</span>
+                    <span className="px-2.5 py-1 rounded-full bg-violet-100 text-violet-800 font-semibold">
+                      {stream} {stream === 'Science' ? `(${scienceCombo})` : ''}
+                    </span>
                   )}
                   <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-semibold">{language}</span>
                 </div>
@@ -325,18 +365,17 @@ export const OnboardingPage: React.FC = () => {
             )}
           </motion.div>
 
-          {/* Navigation Buttons */}
           <div className="flex items-center justify-between pt-8 mt-6 border-t border-slate-100">
             <button
               type="button"
-              disabled={stepIndex === 0}
+              disabled={safeStepIndex === 0}
               onClick={() => setStepIndex((i) => Math.max(0, i - 1))}
               className="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm disabled:opacity-40 hover:bg-slate-50 transition cursor-pointer"
             >
               Previous
             </button>
 
-            {stepIndex < steps.length - 1 ? (
+            {safeStepIndex < steps.length - 1 ? (
               <button
                 type="button"
                 onClick={() => setStepIndex((i) => Math.min(steps.length - 1, i + 1))}
