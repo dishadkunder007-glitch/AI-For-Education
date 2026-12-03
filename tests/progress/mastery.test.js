@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest';
+import {
+  calculateTopicMastery,
+  identifyWeakTopics,
+  recommendNextTopics,
+  updateTopicMastery,
+} from '../../src/features/progress/services/masteryService';
+
+describe('masteryService', () => {
+  it('calculates single-session topic mastery percentage', () => {
+    expect(calculateTopicMastery(3, 4)).toBe(75);
+    expect(calculateTopicMastery(0, 0)).toBe(0);
+  });
+
+  it('computes weighted moving average (0.6 previous + 0.4 latest)', () => {
+    expect(updateTopicMastery(null, 70, 0)).toBe(70);
+    expect(updateTopicMastery(70, 90, 1)).toBe(78);
+  });
+
+  it('flags topics below 60% as weak and recommends next 3 by prerequisite order', () => {
+    const topics = [
+      { topic: 'Decimals', subject: 'Math', masteryScore: 45 },
+      { topic: 'Fractions', subject: 'Math', masteryScore: 55 },
+      { topic: 'Algebra', subject: 'Math', masteryScore: 40 },
+      { topic: 'Geometry', subject: 'Math', masteryScore: 58 },
+      { topic: 'Numbers', subject: 'Math', masteryScore: 85 },
+    ];
+
+    const weak = identifyWeakTopics(topics);
+    expect(weak.map((t) => t.topic)).toEqual(['Algebra', 'Decimals', 'Fractions', 'Geometry']);
+
+    const nextThree = recommendNextTopics(topics, ['Fractions', 'Decimals', 'Algebra', 'Geometry'], 3);
+    expect(nextThree.map((t) => t.topic)).toEqual(['Fractions', 'Decimals', 'Algebra']);
+  });
+});
