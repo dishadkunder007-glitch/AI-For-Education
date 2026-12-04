@@ -19,6 +19,7 @@ import {
   Eye,
   Briefcase,
   Clock,
+  Sparkles,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import {
@@ -408,6 +409,18 @@ export const PucDashboard: React.FC = () => {
             <X className="w-5 h-5" />
           </button>
         </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            setSidebarOpen(false);
+            navigate('/student-dashboard/ai-tutor');
+          }}
+          className="mx-3 mt-3 mb-1 flex w-[calc(100%-1.5rem)] items-center gap-3 rounded-xl border border-indigo-200 bg-gradient-to-r from-indigo-600 to-violet-600 px-3.5 py-3 text-left text-xs font-extrabold text-white shadow-md shadow-indigo-200/50 transition hover:brightness-110 cursor-pointer"
+        >
+          <Sparkles className="h-4 w-4 shrink-0" />
+          <span>Open AI Tutor Studio</span>
+        </button>
 
         <nav className="flex-1 overflow-y-auto p-3 space-y-1">
           {PUC_NAV.map((item) => {

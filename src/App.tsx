@@ -23,6 +23,9 @@ const GuardianWeeklyReportPage = lazy(() =>
     default: m.GuardianWeeklyReportPage,
   }))
 );
+const AiTutorStudio = lazy(() =>
+  import('./pages/AiTutorStudio').then((m) => ({ default: m.AiTutorStudio }))
+);
 
 const PageLoader: React.FC = () => (
   <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center gap-3 text-slate-700">
@@ -68,6 +71,14 @@ const RequireStudentGuardianReport: React.FC = () => {
   return <GuardianWeeklyReportPage />;
 };
 
+const RequireStudentAiTutor: React.FC = () => {
+  const { role } = useApp();
+  if (role !== 'student') {
+    return <Navigate to="/login/student" replace />;
+  }
+  return <AiTutorStudio />;
+};
+
 export function App() {
   return (
     <AppProvider>
@@ -80,6 +91,7 @@ export function App() {
             <Route path="/student-dashboard" element={<StudentDashboardRouter />} />
             <Route path="/student-dashboard/subject-progress" element={<RequireStudentSubjectProgress />} />
             <Route path="/student-dashboard/guardian-report" element={<RequireStudentGuardianReport />} />
+            <Route path="/student-dashboard/ai-tutor" element={<RequireStudentAiTutor />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>
