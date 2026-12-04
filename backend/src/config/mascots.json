@@ -1,0 +1,57 @@
+{
+  "stages": {
+    "early": {
+      "id": "chintu",
+      "artType": "chintu",
+      "name": "Chintu",
+      "nameKn": "ಚಿಂಟು",
+      "role": "Banyan Grove Buddy",
+      "roleKn": "ಆಲದ ಮರದ ಸ್ನೇಹಿತ",
+      "personalityLine": "Playful squirrel who loves stories, puzzles, and joyful 'why?' questions.",
+      "personalityLineKn": "ಕಥೆಗಳು, ಒಗಟುಗಳು ಮತ್ತು ಕುತೂಹಲದ 'ಏಕೆ?' ಪ್ರಶ್ನೆಗಳನ್ನು ಇಷ್ಟಪಡುವ ಚುರುಕಾದ ಅಳಿಲು.",
+      "introEn": "Hi! I'm Chintu, your Banyan Grove buddy! I love stories and fun riddles—can you teach me today's lesson?",
+      "introKn": "ನಮಸ್ಕಾರ! ನಾನು ಚಿಂಟು, ನಿಮ್ಮ ಆಲದ ಮರದ ಸ್ನೇಹಿತ! ನನಗೆ ಕಥೆಗಳು ಮತ್ತು ಪ್ರಶ್ನೆಗಳು ತುಂಬಾ ಇಷ್ಟ—ಇಂದಿನ ಪಾಠವನ್ನು ನನಗೆ ಕಲಿಸುತ್ತೀರಾ?",
+      "legacyAliases": [
+        "Doraemon",
+        "Shinchan",
+        "Tom and jerry",
+        "Tom & Jerry",
+        "Tom",
+        "Jerry"
+      ]
+    },
+    "school": {
+      "id": "vikram",
+      "artType": "vikram",
+      "name": "Vikram",
+      "nameKn": "ವಿಕ್ರಮ್",
+      "role": "Tinker Lab Inventor",
+      "roleKn": "ಟಿಂಕರ್ ಲ್ಯಾಬ್ ಗೆಳೆಯ",
+      "personalityLine": "Curious tinker-lab apprentice who learns fastest with concrete everyday examples.",
+      "personalityLineKn": "ದಿನನಿತ್ಯದ ಉದಾಹರಣೆಗಳು ಮತ್ತು ಸ್ಪಷ್ಟ ಹಂತಗಳ ಮೂಲಕ ಬೇಗ ಕಲಿಯುವ ಕುತೂಹಲದ ಗೆಳೆಯ.",
+      "introEn": "Hey! I'm Vikram from the ANVIKSHA Tinker Lab. Formulas puzzle me until you break them down with real-life examples!",
+      "introKn": "ಹಾಯ್! ನಾನು ಅನ್ವಿಕ್ಷಾ ಟಿಂಕರ್ ಲ್ಯಾಬ್‌ನ ವಿಕ್ರಮ್. ನೀವು ದಿನನಿತ್ಯದ ಉದಾಹರಣೆಗಳೊಂದಿಗೆ ಸರಳವಾಗಿ ವಿವರಿಸಿದರೆ ಸೂತ್ರಗಳು ಬೇಗ ಅರ್ಥವಾಗುತ್ತವೆ!",
+      "legacyAliases": [
+        "Iron Man",
+        "IronMan",
+        "Batman",
+        "Superman"
+      ]
+    },
+    "puc": {
+      "id": "ananya",
+      "artType": "ananya",
+      "name": "Ananya",
+      "nameKn": "ಅನನ್ಯಾ",
+      "role": "Campus Research Peer",
+      "roleKn": "ಕ್ಯಾಂಪಸ್ ಸಂಶೋಧನಾ ಗೆಳತಿ",
+      "personalityLine": "Analytical campus peer who double-checks derivations, units, and edge cases.",
+      "personalityLineKn": "ತರ್ಕ, ಸೂತ್ರದ ಹಂತಗಳು ಮತ್ತು ಘಟಕಗಳನ್ನು ಜಾಗರೂಕತೆಯಿಂದ ಪರಿಶೀಲಿಸುವ ಸಂಶೋಧನಾ ಗೆಳತಿ.",
+      "introEn": "Namaste! I'm Ananya, your campus research peer. Walk me through your reasoning step by step so I can check my understanding!",
+      "introKn": "ನಮಸ್ತೆ! ನಾನು ಅನನ್ಯಾ, ನಿಮ್ಮ ಕ್ಯಾಂಪಸ್ ಸಂಶೋಧನಾ ಗೆಳತಿ. ನಿಮ್ಮ ಪರಿಕಲ್ಪನೆ ಮತ್ತು ಹಂತಗಳನ್ನು ನನಗೆ ಸ್ಪಷ್ಟವಾಗಿ ವಿವರಿಸಿ ಪರೀಕ್ಷಿಸಿ!",
+      "legacyAliases": [
+        "Researcher"
+      ]
+    }
+  }
+}
