@@ -19,7 +19,6 @@ import {
   Menu,
   X,
   Atom,
-  Trophy,
   Shield,
   Eye,
   Clock,
@@ -34,7 +33,7 @@ import {
   SCHOOL_ROADMAP_LEVELS,
   SCHOOL_SUBJECTS,
 } from '../../data/curriculumData';
-import { BoardType, ChapterItem, PreviousYearPaper, RoadmapLevelItem, SubjectItem } from '../../types';
+import { BoardType, ChapterItem, PreviousYearPaper, RoadmapLevelItem, SubjectItem, SubLevelItem } from '../../types';
 import { ChapterLearningView } from '../../components/ChapterLearningView';
 import { ThreeUniverseBackground } from '../../components/3d/ThreeUniverseBackground';
 import { Roadmap3D } from '../../components/3d/Roadmap3D';
@@ -43,6 +42,8 @@ import { StudyCalendar } from '../../components/StudyCalendar';
 import { WeeklyProgressChart } from '../../components/WeeklyProgressChart';
 import { PyqViewerModal } from '../../components/PyqViewerModal';
 import { CompanionConfig, FloatingCompanionSystem } from '../../components/FloatingCompanionSystem';
+import { getStageMascot } from '../../config/mascots';
+import { DailyChallengeWidget, StarLeaderboard, VirtualRewardsPanel } from '../../components/GamificationHub';
 
 type SchoolTab =
   | 'overview'
@@ -56,45 +57,61 @@ type SchoolTab =
   | 'calendar'
   | 'progress';
 
+const SCHOOL_MASCOT = getStageMascot('school');
+
 const SUPERHERO_COMPANIONS: CompanionConfig[] = [
   {
-    id: 'batman',
-    name: 'Batman',
-    role: 'Detective Hero',
-    greeting: 'Every tough Science or Math problem is just a mystery waiting for clues!',
+    id: SCHOOL_MASCOT.id,
+    name: SCHOOL_MASCOT.name,
+    role: SCHOOL_MASCOT.role,
+    greeting: SCHOOL_MASCOT.introEn,
     messages: [
-      'Read formulas carefully and check units before locking your final answer!',
-      'Explore the 3D Mind Map inside any chapter to connect every concept!',
-    ],
-    initialPos: { xPct: 2, yPct: 68 },
-    bubbleColor: 'border-slate-500',
-    artType: 'batman',
-  },
-  {
-    id: 'superman',
-    name: 'Superman',
-    role: 'Flying Hero',
-    greeting: 'Sky clear! Complete Level 1 quizzes to soar to the next floating island!',
-    messages: [
-      'Consistency beats speed — even 20 minutes a day builds true mastery!',
-      'Check your Study Panel Calendar to stay ahead of upcoming exams!',
-    ],
-    initialPos: { xPct: 87, yPct: 15 },
-    bubbleColor: 'border-sky-500',
-    artType: 'superman',
-  },
-  {
-    id: 'ironman',
-    name: 'Iron Man',
-    role: 'Tech Armor Hero',
-    greeting: 'Systems online! Ready to power up your Math, Physics, and Coding skills today?',
-    messages: [
-      'Notice how Practice Questions, Quizzes, and Mock Tests each challenge you differently!',
-      'Drag me anywhere around your workspace whenever you need a boost!',
+      SCHOOL_MASCOT.personalityLine,
+      SCHOOL_MASCOT.introKn,
+      'Explore the 3D Mind Map and Practice/Quiz banks inside any chapter!',
     ],
     initialPos: { xPct: 87, yPct: 66 },
-    bubbleColor: 'border-rose-500',
-    artType: 'ironman',
+    bubbleColor: 'border-indigo-500',
+    artType: SCHOOL_MASCOT.artType,
+  },
+  {
+    id: 'kavya',
+    name: 'Kavya',
+    role: 'Astro & Coding Navigator',
+    greeting: 'Hey explorer! Let us break tricky concepts into tiny logical steps!',
+    messages: [
+      'Use Teach-Back Mode whenever a science law feels abstract.',
+      'Check Mistake Fingerprint after every quiz to spot fast slips vs concept gaps!',
+    ],
+    initialPos: { xPct: 84, yPct: 20 },
+    bubbleColor: 'border-sky-500',
+    artType: 'kavya',
+  },
+  {
+    id: 'rohan',
+    name: 'Rohan',
+    role: 'Eco-Science Explorer',
+    greeting: 'Ready to connect textbook Science with everyday nature around Karnataka?',
+    messages: [
+      'Open Chapter Mind Maps to see every topic connected visually!',
+      'Try asking our AI Tutor in Kannada anytime you want simpler words.',
+    ],
+    initialPos: { xPct: 3, yPct: 70 },
+    bubbleColor: 'border-emerald-500',
+    artType: 'rohan',
+  },
+  {
+    id: 'meera',
+    name: 'Meera',
+    role: 'Maths & Quiz Strategist',
+    greeting: 'Hi! Double-check signs and units before submitting—you will ace every mock!',
+    messages: [
+      'Even one missed step gives clues in your Mistake Autopsy report.',
+      'Share your Guardian Weekly Report in Kannada or English from My Progress!',
+    ],
+    initialPos: { xPct: 22, yPct: 76 },
+    bubbleColor: 'border-pink-500',
+    artType: 'meera',
   },
 ];
 
@@ -114,9 +131,11 @@ export const SchoolDashboard: React.FC = () => {
     student,
     completedChapterIds,
     passedQuizChapterIds,
-    quizScores,
     studySecondsBySubject,
     weeklyProgress,
+    toggleCompleteChapter,
+    awardQuestionReward,
+    awardBatchQuestionRewards,
     recordStudySession,
     logout,
   } = useApp();
@@ -165,6 +184,7 @@ export const SchoolDashboard: React.FC = () => {
   const [activeLevel, setActiveLevel] = useState<RoadmapLevelItem | null>(null);
   const [selectedSubject, setSelectedSubject] = useState<SubjectItem | null>(null);
   const [selectedChapter, setSelectedChapter] = useState<ChapterItem | null>(null);
+  const [chapterInitialTab, setChapterInitialTab] = useState<'lesson' | 'mindmap' | 'flashcards' | 'quiz'>('lesson');
   const [scienceFilter, setScienceFilter] = useState<'All' | 'Physics' | 'Chemistry' | 'Biology'>('All');
 
   useEffect(() => {
@@ -217,11 +237,13 @@ export const SchoolDashboard: React.FC = () => {
   const [practiceSubject, setPracticeSubject] = useState('All');
   const [practiceDifficulty, setPracticeDifficulty] = useState('All');
   const [practicePicks, setPracticePicks] = useState<Record<string, number>>({});
+  const [practiceAttempts, setPracticeAttempts] = useState<Record<string, number>>({});
 
   const [quizSubject, setQuizSubject] = useState('All');
   const [quizPicks, setQuizPicks] = useState<Record<string, number>>({});
   const [quizSubmitted, setQuizSubmitted] = useState(false);
 
+  const [mockSubject, setMockSubject] = useState('All');
   const [mockPicks, setMockPicks] = useState<Record<string, number>>({});
   const [mockSubmitted, setMockSubmitted] = useState(false);
   const [mockTimerSec, setMockTimerSec] = useState(10 * 60);
@@ -252,28 +274,6 @@ export const SchoolDashboard: React.FC = () => {
     return { completedLevels: done, unlockedUpTo: maxUnlocked };
   }, [completedChapterIds, passedQuizChapterIds]);
 
-  // Real-data updated Leaderboard
-  const leaderboard = useMemo(() => {
-    const quizVals = Object.values(quizScores);
-    const avgScore =
-      quizVals.length > 0 ? Math.round(quizVals.reduce((a, b) => a + b, 0) / quizVals.length) : 0;
-
-    const entries = [
-      {
-        name: `${student.name} (You)`,
-        xp: student.xp,
-        avgQuiz: avgScore,
-        levels: completedLevels.length,
-        badge: completedLevels.length >= 2 ? 'Super Squad Captain' : 'Mission Explorer',
-        isSelf: true,
-      },
-      { name: 'Riya Deshmukh', xp: 1580, avgQuiz: 92, levels: 3, badge: 'Agile Streak Pro', isSelf: false },
-      { name: 'Karthik Gowda', xp: 1320, avgQuiz: 85, levels: 2, badge: 'Lab Champion', isSelf: false },
-      { name: 'Neha Kulkarni', xp: 1090, avgQuiz: 78, levels: 1, badge: 'Rising Hero', isSelf: false },
-    ];
-    return entries.sort((a, b) => b.xp - a.xp);
-  }, [student.name, student.xp, quizScores, completedLevels.length]);
-
   const schoolResources = useMemo(() => LEARNING_RESOURCES.filter((r) => r.level === 'school'), []);
   const filteredResources = useMemo(() => {
     return schoolResources.filter((r) => {
@@ -295,28 +295,65 @@ export const SchoolDashboard: React.FC = () => {
     });
   }, [pyqBoard, pyqSubject, pyqYear]);
 
+  const activeSchoolClass = ['Class 6', 'Class 7', 'Class 8', 'Class 9', 'Class 10'].includes(student.classLevel)
+    ? student.classLevel
+    : 'Class 8';
+
+  const classPracticePool = useMemo(
+    () => SCHOOL_PRACTICE_BANK.filter((q) => q.classLevel === activeSchoolClass),
+    [activeSchoolClass]
+  );
+
+  const classQuizPool = useMemo(
+    () => SCHOOL_QUIZ_BANK.filter((q) => q.classLevel === activeSchoolClass),
+    [activeSchoolClass]
+  );
+
+  const classMockPool = useMemo(
+    () => SCHOOL_MOCK_TEST_BANK.filter((q) => q.classLevel === activeSchoolClass),
+    [activeSchoolClass]
+  );
+
   const filteredPractice = useMemo(
     () =>
-      SCHOOL_PRACTICE_BANK.filter(
+      classPracticePool.filter(
         (q) =>
           (practiceSubject === 'All' || q.subject === practiceSubject) &&
           (practiceDifficulty === 'All' || q.difficulty === practiceDifficulty)
       ),
-    [practiceSubject, practiceDifficulty]
+    [classPracticePool, practiceSubject, practiceDifficulty]
   );
 
   const filteredQuizzes = useMemo(
-    () => SCHOOL_QUIZ_BANK.filter((q) => quizSubject === 'All' || q.subject === quizSubject),
-    [quizSubject]
+    () => classQuizPool.filter((q) => quizSubject === 'All' || q.subject === quizSubject),
+    [classQuizPool, quizSubject]
+  );
+
+  const filteredMocks = useMemo(
+    () => classMockPool.filter((q) => mockSubject === 'All' || q.subject === mockSubject),
+    [classMockPool, mockSubject]
   );
 
   const totalStudySeconds =
     Object.values(studySecondsBySubject).reduce((a, b) => a + b, 0) + sessionSeconds;
 
-  const openChapterFromAnywhere = (subj: SubjectItem, chap: ChapterItem) => {
+  const openChapterFromAnywhere = (
+    subj: SubjectItem,
+    chap: ChapterItem,
+    tab: 'lesson' | 'mindmap' | 'flashcards' | 'quiz' = 'lesson'
+  ) => {
+    setChapterInitialTab(tab);
     setSelectedSubject(subj);
     setSelectedChapter(chap);
     setActiveTab('subjects');
+  };
+
+  const handleOpenSublevel = (_lvl: RoadmapLevelItem, sub: SubLevelItem) => {
+    const subj = SCHOOL_SUBJECTS.find((s) => s.id === sub.subjectId);
+    const chap = subj?.chapters.find((c) => c.id === sub.chapterId);
+    if (subj && chap) {
+      openChapterFromAnywhere(subj, chap, sub.mode);
+    }
   };
 
   const globalStudyFormatted = formatHHMMSS(sessionSeconds);
@@ -327,9 +364,8 @@ export const SchoolDashboard: React.FC = () => {
 
       {/* Light-Themed Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-68 bg-white/95 backdrop-blur-md text-slate-800 border-r border-indigo-100 flex flex-col transition-transform lg:translate-x-0 lg:static shadow-sm ${
-          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}
+        className={`fixed inset-y-0 left-0 z-40 w-68 bg-white/95 backdrop-blur-md text-slate-800 border-r border-indigo-100 flex flex-col transition-transform lg:translate-x-0 lg:static shadow-sm ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+          }`}
       >
         <div className="h-16 px-5 flex items-center justify-between border-b border-indigo-100 bg-gradient-to-r from-sky-50 to-purple-50">
           <Link to="/" className="flex items-center gap-2.5 text-slate-900">
@@ -361,11 +397,10 @@ export const SchoolDashboard: React.FC = () => {
                   setActiveLevel(null);
                   setSidebarOpen(false);
                 }}
-                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-                  active
-                    ? 'bg-gradient-to-r from-sky-100 via-indigo-100 to-purple-100 text-indigo-800 border border-indigo-200 shadow-sm'
-                    : 'text-slate-600 hover:bg-sky-50/70 hover:text-indigo-700'
-                }`}
+                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${active
+                  ? 'bg-gradient-to-r from-sky-100 via-indigo-100 to-purple-100 text-indigo-800 border border-indigo-200 shadow-sm'
+                  : 'text-slate-600 hover:bg-sky-50/70 hover:text-indigo-700'
+                  }`}
               >
                 <Icon className="w-4 h-4 shrink-0" />
                 <span>{item.label}</span>
@@ -437,13 +472,13 @@ export const SchoolDashboard: React.FC = () => {
               <div className="rounded-3xl bg-gradient-to-r from-sky-100 via-indigo-50 to-purple-100 text-slate-900 p-6 sm:p-8 shadow-sm border border-sky-200 grid lg:grid-cols-12 gap-6 items-center">
                 <div className="lg:col-span-8 space-y-2.5">
                   <span className="inline-block px-3 py-1 rounded-full bg-white border border-indigo-200 text-indigo-700 text-xs font-bold">
-                    {student.classLevel} • {student.board} • Superhero Adventure World
+                    {student.classLevel} • {student.board} • Tinker &amp; Adventure World
                   </span>
                   <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900">
-                    Welcome back, Hero {student.name}! ✨
+                    Welcome back, {student.name}! ✨
                   </h2>
                   <p className="text-sm text-slate-700 max-w-xl">
-                    Explore the bright 3D Learning Pathway below! Complete required chapters and pass each level’s quiz to unlock higher islands. Drag or tap your superhero companions around the screen anytime!
+                    Explore the bright 3D Learning Pathway below! Complete required chapters and pass each level’s quiz to unlock higher islands. Drag or tap your learning companions around the screen anytime!
                   </p>
                 </div>
 
@@ -463,13 +498,14 @@ export const SchoolDashboard: React.FC = () => {
                 </div>
               </div>
 
-              {/* Light-Themed Interactive 3D Circular Roadmap */}
+              {/* Vertical Candy Crush-Style Hierarchical 10-Level Roadmap */}
               <Roadmap3D
                 levels={SCHOOL_ROADMAP_LEVELS}
                 unlockedUpTo={unlockedUpTo}
                 completedLevels={completedLevels}
                 mode="superhero"
                 onSelectLevel={(lvl) => setActiveLevel(lvl)}
+                onSelectSublevel={handleOpenSublevel}
               />
 
               {/* Inside Selected Unlocked Level */}
@@ -529,51 +565,9 @@ export const SchoolDashboard: React.FC = () => {
                 </div>
               )}
 
-              {/* Live Leaderboard */}
-              <div className="bg-white rounded-3xl border border-indigo-100 p-6 shadow-sm space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <Trophy className="w-5 h-5 text-amber-500" />
-                    <h3 className="font-display font-extrabold text-lg text-slate-900">
-                      Hero Squad Leaderboard ({student.classLevel})
-                    </h3>
-                  </div>
-                  <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
-                    Updates live from your quiz scores &amp; completed levels
-                  </span>
-                </div>
-
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead className="text-slate-500 border-b border-slate-200">
-                      <tr>
-                        <th className="py-2.5 px-3">Rank</th>
-                        <th className="py-2.5 px-3">Student</th>
-                        <th className="py-2.5 px-3">Learning Points</th>
-                        <th className="py-2.5 px-3">Avg Quiz Score</th>
-                        <th className="py-2.5 px-3">Completed Levels</th>
-                        <th className="py-2.5 px-3">Weekly Achievement</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {leaderboard.map((row, idx) => (
-                        <tr key={row.name} className={row.isSelf ? 'bg-sky-50 font-bold' : ''}>
-                          <td className="py-3 px-3">#{idx + 1}</td>
-                          <td className="py-3 px-3 text-slate-900">{row.name}</td>
-                          <td className="py-3 px-3 text-indigo-700">{row.xp} XP</td>
-                          <td className="py-3 px-3">{row.avgQuiz}%</td>
-                          <td className="py-3 px-3">{row.levels} / {SCHOOL_ROADMAP_LEVELS.length}</td>
-                          <td className="py-3 px-3">
-                            <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px]">
-                              {row.badge}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+              <DailyChallengeWidget category="school" classLevel={student.classLevel} />
+              <VirtualRewardsPanel />
+              <StarLeaderboard levelTitle={student.classLevel} />
             </>
           )}
 
@@ -585,9 +579,10 @@ export const SchoolDashboard: React.FC = () => {
                   subject={selectedSubject}
                   chapter={selectedChapter}
                   isCompleted={completedChapterIds.includes(selectedChapter.id)}
-                  onToggleComplete={() => {}}
+                  onToggleComplete={() => toggleCompleteChapter(selectedChapter.id)}
                   onBack={() => setSelectedChapter(null)}
                   globalStudyTimeFormatted={globalStudyFormatted}
+                  initialTab={chapterInitialTab}
                 />
               ) : selectedSubject ? (
                 <div className="space-y-6">
@@ -612,9 +607,8 @@ export const SchoolDashboard: React.FC = () => {
                         <button
                           key={branch}
                           onClick={() => setScienceFilter(branch)}
-                          className={`px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer ${
-                            scienceFilter === branch ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200'
-                          }`}
+                          className={`px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer ${scienceFilter === branch ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200'
+                            }`}
                         >
                           {branch}
                         </button>
@@ -841,11 +835,10 @@ export const SchoolDashboard: React.FC = () => {
                   <div key={p.id} className="bg-white rounded-2xl border border-indigo-100 p-5 space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <span
-                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
-                          p.paperType === 'Authentic Previous Year Paper'
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : 'bg-amber-100 text-amber-900'
-                        }`}
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${p.paperType === 'Authentic Previous Year Paper'
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : 'bg-amber-100 text-amber-900'
+                          }`}
                       >
                         {p.paperType}
                       </span>
@@ -888,7 +881,7 @@ export const SchoolDashboard: React.FC = () => {
                     className="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white"
                   >
                     <option value="All">All Subjects</option>
-                    {Array.from(new Set(SCHOOL_PRACTICE_BANK.map((q) => q.subject))).map((s) => (
+                    {Array.from(new Set(classPracticePool.map((q) => q.subject))).map((s) => (
                       <option key={s} value={s}>{s}</option>
                     ))}
                   </select>
@@ -937,7 +930,18 @@ export const SchoolDashboard: React.FC = () => {
                             return (
                               <button
                                 key={oIdx}
-                                onClick={() => setPracticePicks((p) => ({ ...p, [q.id]: oIdx }))}
+                                onClick={() => {
+                                  const nextTry = (practiceAttempts[q.id] ?? 0) + 1;
+                                  setPracticeAttempts((p) => ({ ...p, [q.id]: nextTry }));
+                                  setPracticePicks((p) => ({ ...p, [q.id]: oIdx }));
+                                  if (oIdx === q.correctIndex) {
+                                    awardQuestionReward(
+                                      `school-practice-${q.id}`,
+                                      nextTry,
+                                      `${q.subject} Practice Solved!`
+                                    );
+                                  }
+                                }}
                                 className={`p-3 rounded-xl border text-left text-xs sm:text-sm cursor-pointer ${cls}`}
                               >
                                 {opt}
@@ -983,7 +987,7 @@ export const SchoolDashboard: React.FC = () => {
                     className="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white"
                   >
                     <option value="All">All Subjects</option>
-                    {Array.from(new Set(SCHOOL_QUIZ_BANK.map((q) => q.subject))).map((s) => (
+                    {Array.from(new Set(classQuizPool.map((q) => q.subject))).map((s) => (
                       <option key={s} value={s}>{s}</option>
                     ))}
                   </select>
@@ -1039,7 +1043,18 @@ export const SchoolDashboard: React.FC = () => {
               <div className="flex gap-3">
                 {!quizSubmitted ? (
                   <button
-                    onClick={() => setQuizSubmitted(true)}
+                    onClick={() => {
+                      setQuizSubmitted(true);
+                      const solved = filteredQuizzes
+                        .filter((q) => quizPicks[q.id] === q.correctIndex)
+                        .map((q) => ({ rewardId: `school-quiz-q-${q.id}`, attemptNumber: 1 }));
+                      if (solved.length > 0) {
+                        awardBatchQuestionRewards(
+                          solved,
+                          `Topic Quiz Completed (${solved.length}/${filteredQuizzes.length})`
+                        );
+                      }
+                    }}
                     className="px-6 py-3 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-sm cursor-pointer"
                   >
                     Submit Quiz &amp; Calculate Score
@@ -1066,15 +1081,32 @@ export const SchoolDashboard: React.FC = () => {
                 <div>
                   <span className="text-xs font-bold text-emerald-700 uppercase">Unique Question Bank • Exam Simulator</span>
                   <h2 className="font-display text-2xl font-extrabold text-slate-900">
-                    {student.classLevel} ({student.board}) Full Mock Examination
+                    {activeSchoolClass} ({student.board}) Full Mock Examination
                   </h2>
                   <p className="text-xs text-slate-500 mt-1">
                     Exam-oriented question set completely distinct from Practice Questions and Quizzes.
                   </p>
                 </div>
-                <div className="px-4 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-mono font-bold text-sm">
-                  ⏱ Exam Left: {Math.floor(mockTimerSec / 60).toString().padStart(2, '0')}:
-                  {(mockTimerSec % 60).toString().padStart(2, '0')}
+                <div className="flex flex-wrap items-center gap-3">
+                  <select
+                    value={mockSubject}
+                    onChange={(e) => {
+                      setMockSubject(e.target.value);
+                      setMockPicks({});
+                      setMockSubmitted(false);
+                      setMockTimerSec(10 * 60);
+                    }}
+                    className="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white"
+                  >
+                    <option value="All">All Subjects ({classMockPool.length} Qs)</option>
+                    {Array.from(new Set(classMockPool.map((q) => q.subject))).map((s) => (
+                      <option key={s} value={s}>{s}</option>
+                    ))}
+                  </select>
+                  <div className="px-4 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-mono font-bold text-sm">
+                    ⏱ Exam Left: {Math.floor(mockTimerSec / 60).toString().padStart(2, '0')}:
+                    {(mockTimerSec % 60).toString().padStart(2, '0')}
+                  </div>
                 </div>
               </div>
 
@@ -1083,13 +1115,15 @@ export const SchoolDashboard: React.FC = () => {
                   <div>
                     <div className="text-xs font-bold text-emerald-800 uppercase">Mock Performance Summary</div>
                     <div className="font-display text-2xl font-extrabold text-emerald-950">
-                      Score: {SCHOOL_MOCK_TEST_BANK.filter((q) => mockPicks[q.id] === q.correctIndex).length} /{' '}
-                      {SCHOOL_MOCK_TEST_BANK.length} (
-                      {Math.round(
-                        (SCHOOL_MOCK_TEST_BANK.filter((q) => mockPicks[q.id] === q.correctIndex).length /
-                          SCHOOL_MOCK_TEST_BANK.length) *
+                      Score: {filteredMocks.filter((q) => mockPicks[q.id] === q.correctIndex).length} /{' '}
+                      {filteredMocks.length} (
+                      {filteredMocks.length > 0
+                        ? Math.round(
+                          (filteredMocks.filter((q) => mockPicks[q.id] === q.correctIndex).length /
+                            filteredMocks.length) *
                           100
-                      )}
+                        )
+                        : 0}
                       %)
                     </div>
                   </div>
@@ -1107,7 +1141,7 @@ export const SchoolDashboard: React.FC = () => {
               )}
 
               <div className="space-y-4">
-                {SCHOOL_MOCK_TEST_BANK.map((q, idx) => (
+                {filteredMocks.map((q, idx) => (
                   <div key={q.id} className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
                     <div className="flex items-center justify-between text-[11px] font-bold text-slate-600">
                       <span>{q.id} • {q.subject} ({q.difficulty})</span>
@@ -1150,7 +1184,19 @@ export const SchoolDashboard: React.FC = () => {
 
               {!mockSubmitted && (
                 <button
-                  onClick={() => setMockSubmitted(true)}
+                  onClick={() => {
+                    setMockSubmitted(true);
+                    const solved = filteredMocks.filter((q) => mockPicks[q.id] === q.correctIndex).map((q) => ({
+                      rewardId: `school-mock-q-${q.id}`,
+                      attemptNumber: 1,
+                    }));
+                    if (solved.length > 0) {
+                      awardBatchQuestionRewards(
+                        solved,
+                        `Mock Exam Completed (${solved.length}/${filteredMocks.length})`
+                      );
+                    }
+                  }}
                   className="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm cursor-pointer"
                 >
                   Submit Mock Test

@@ -9,7 +9,6 @@ import {
   Mail,
   Sparkles,
   UserCheck,
-  ShieldCheck,
   BookOpen,
   Megaphone,
   ArrowRight,
@@ -19,14 +18,11 @@ import { useApp } from '../context/AppContext';
 export const Navbar: React.FC = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [programsDropdown, setProgramsDropdown] = useState(false);
-  const [loginDropdown, setLoginDropdown] = useState(false);
   const { role, student, logout } = useApp();
   const navigate = useNavigate();
 
   const handleDashboardJump = () => {
     if (role === 'student') navigate('/student-dashboard');
-    else if (role === 'parent') navigate('/parent-dashboard');
-    else if (role === 'admin') navigate('/admin-dashboard');
   };
 
   return (
@@ -43,7 +39,7 @@ export const Navbar: React.FC = () => {
               <div className="animate-ticker text-slate-300">
                 <span className="mx-6">Admissions &amp; Onboarding Open: Nursery to 2nd PUC (State, CBSE &amp; ICSE)</span>
                 <span className="mx-6">• New AI Learning Assistant &amp; PUC KCET/NEET Mock Test Simulator Live!</span>
-                <span className="mx-6">• Parent Monitoring &amp; Multilingual Support (English, Kannada, Hindi)</span>
+                <span className="mx-6">• Under-18 Guardian-Assisted Setup &amp; Multilingual Support (English, Kannada, Hindi)</span>
                 <span className="mx-6">Admissions &amp; Onboarding Open: Nursery to 2nd PUC (State, CBSE &amp; ICSE)</span>
                 <span className="mx-6">• New AI Learning Assistant &amp; PUC KCET/NEET Mock Test Simulator Live!</span>
               </div>
@@ -59,9 +55,9 @@ export const Navbar: React.FC = () => {
             </a>
             <div className="h-3.5 w-px bg-slate-700" />
             <div className="flex items-center gap-3 font-medium">
-              <Link to="/login/student" className="hover:text-amber-300 transition">Student Portal</Link>
-              <Link to="/login/parent" className="hover:text-amber-300 transition">Parent Portal</Link>
-              <Link to="/login/admin" className="hover:text-amber-300 transition">Admin</Link>
+              <Link to="/login/student" className="hover:text-amber-300 transition inline-flex items-center gap-1">
+                <UserCheck className="w-3.5 h-3.5 text-amber-300" /> Student Portal
+              </Link>
             </div>
           </div>
         </div>
@@ -168,7 +164,7 @@ export const Navbar: React.FC = () => {
                   className="px-4 py-2 rounded-xl bg-indigo-50 text-indigo-700 font-semibold text-sm hover:bg-indigo-100 transition inline-flex items-center gap-1.5"
                 >
                   <Sparkles className="w-4 h-4" />
-                  {role === 'student' ? `${student.classLevel} Dashboard` : `${role.toUpperCase()} Dashboard`}
+                  {student.classLevel} Dashboard
                 </button>
                 <button
                   onClick={logout}
@@ -179,58 +175,13 @@ export const Navbar: React.FC = () => {
               </div>
             ) : (
               <>
-                <div
-                  className="relative"
-                  onMouseEnter={() => setLoginDropdown(true)}
-                  onMouseLeave={() => setLoginDropdown(false)}
+                <Link
+                  to="/login/student"
+                  className="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-800 font-semibold text-sm hover:bg-slate-50 transition inline-flex items-center gap-1.5"
                 >
-                  <button
-                    onClick={() => setLoginDropdown((v) => !v)}
-                    className="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-800 font-semibold text-sm hover:bg-slate-50 transition inline-flex items-center gap-1.5"
-                  >
-                    Login
-                    <ChevronDown className="w-4 h-4" />
-                  </button>
-                  {loginDropdown && (
-                    <div className="absolute right-0 top-full pt-1 w-60 z-50">
-                      <div className="bg-white rounded-2xl shadow-xl border border-slate-200 p-2">
-                        <Link
-                          to="/login/student"
-                          onClick={() => setLoginDropdown(false)}
-                          className="flex items-center gap-2.5 p-2.5 rounded-xl hover:bg-indigo-50 text-slate-800 transition"
-                        >
-                          <BookOpen className="w-4 h-4 text-indigo-600" />
-                          <div>
-                            <div className="font-semibold text-sm">Student Login</div>
-                            <div className="text-[11px] text-slate-500">Nursery to 2nd PUC</div>
-                          </div>
-                        </Link>
-                        <Link
-                          to="/login/parent"
-                          onClick={() => setLoginDropdown(false)}
-                          className="flex items-center gap-2.5 p-2.5 rounded-xl hover:bg-emerald-50 text-slate-800 transition"
-                        >
-                          <UserCheck className="w-4 h-4 text-emerald-600" />
-                          <div>
-                            <div className="font-semibold text-sm">Parent Login</div>
-                            <div className="text-[11px] text-slate-500">Track child’s progress</div>
-                          </div>
-                        </Link>
-                        <Link
-                          to="/login/admin"
-                          onClick={() => setLoginDropdown(false)}
-                          className="flex items-center gap-2.5 p-2.5 rounded-xl hover:bg-slate-100 text-slate-800 transition"
-                        >
-                          <ShieldCheck className="w-4 h-4 text-slate-700" />
-                          <div>
-                            <div className="font-semibold text-sm">Admin Login</div>
-                            <div className="text-[11px] text-slate-500">Authorized staff portal</div>
-                          </div>
-                        </Link>
-                      </div>
-                    </div>
-                  )}
-                </div>
+                  <BookOpen className="w-4 h-4 text-indigo-600" />
+                  Student Login
+                </Link>
 
                 <Link
                   to="/onboarding"
@@ -277,12 +228,6 @@ export const Navbar: React.FC = () => {
             <div className="pt-3 border-t border-slate-100 grid grid-cols-2 gap-2">
               <Link to="/login/student" onClick={() => setMobileOpen(false)} className="px-3 py-2.5 rounded-xl border border-slate-200 text-center text-sm font-semibold">
                 Student Login
-              </Link>
-              <Link to="/login/parent" onClick={() => setMobileOpen(false)} className="px-3 py-2.5 rounded-xl border border-slate-200 text-center text-sm font-semibold">
-                Parent Login
-              </Link>
-              <Link to="/login/admin" onClick={() => setMobileOpen(false)} className="px-3 py-2.5 rounded-xl border border-slate-200 text-center text-sm font-semibold">
-                Admin Login
               </Link>
               <Link to="/onboarding" onClick={() => setMobileOpen(false)} className="px-3 py-2.5 rounded-xl bg-indigo-700 text-white text-center text-sm font-semibold">
                 Get Started

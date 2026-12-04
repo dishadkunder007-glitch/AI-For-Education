@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -10,7 +10,6 @@ import {
   ArrowLeft,
   ArrowRight,
   Sparkles,
-  Trophy,
   LogOut,
   GraduationCap,
   X,
@@ -32,11 +31,13 @@ import {
   SheruBhaiSvg,
 } from '../../components/kids/CartoonMascots';
 import { CompanionConfig, FloatingCompanionSystem } from '../../components/FloatingCompanionSystem';
+import { getStageMascot } from '../../config/mascots';
 import { CharacterMiniGameModal } from '../../components/kids/CharacterMiniGameModal';
 import { MoralStoriesLibrary } from '../../components/kids/MoralStoriesLibrary';
 import { AudioPlayerBar } from '../../components/kids/AudioPlayerBar';
 import { PuzzleFeedback } from '../../components/kids/PuzzleFeedback';
 import { playErrorTone, playSuccessChime } from '../../utils/soundEffects';
+import { StarLeaderboard } from '../../components/GamificationHub';
 
 const EARLY_CLASSES: ClassLevel[] = [
   'Nursery',
@@ -49,19 +50,22 @@ const EARLY_CLASSES: ClassLevel[] = [
   'Class 5',
 ];
 
+const EARLY_MASCOT = getStageMascot('early');
+
 const CARTOON_COMPANIONS: CompanionConfig[] = [
   {
-    id: 'tom-jerry',
-    name: 'Tom and jerry',
-    role: 'Playful Cutout',
-    greeting: 'Hi friend! Ready to match cheese and cards with Tom and jerry?',
+    id: EARLY_MASCOT.id,
+    name: EARLY_MASCOT.name,
+    role: EARLY_MASCOT.role,
+    greeting: EARLY_MASCOT.introEn,
     messages: [
-      'Teamwork makes every puzzle twice as fun!',
-      'Click Play Mini-Game to flip memory cards with us!',
+      EARLY_MASCOT.personalityLine,
+      EARLY_MASCOT.introKn,
+      'Tap Play Mini-Game to solve puzzles together!',
     ],
-    initialPos: { xPct: 2, yPct: 18 },
-    bubbleColor: 'border-sky-400',
-    artType: 'tom-jerry',
+    initialPos: { xPct: 87, yPct: 16 },
+    bubbleColor: 'border-amber-400',
+    artType: EARLY_MASCOT.artType,
   },
   {
     id: 'rabbit',
@@ -77,30 +81,43 @@ const CARTOON_COMPANIONS: CompanionConfig[] = [
     artType: 'rabbit',
   },
   {
-    id: 'shinchan',
-    name: 'Shinchan',
-    role: 'Puzzle Pal',
-    greeting: 'Ready for a fun learning challenge?',
+    id: 'gajju',
+    name: 'Gajju',
+    role: 'Baby Elephant',
+    greeting: 'Trumpet hooray! Let us match cards and splash through memory puzzles!',
     messages: [
-      'Hehe! Bet you can solve my chocolate subtraction riddle in 5 seconds!',
-      'Drag me anywhere around the screen!',
+      'Elephants never forget—practice flashcards to boost memory too!',
+      'Tap Play Mini-Game to try my Jungle Memory Match!',
     ],
-    initialPos: { xPct: 88, yPct: 65 },
-    bubbleColor: 'border-rose-400',
-    artType: 'shinchan',
+    initialPos: { xPct: 16, yPct: 24 },
+    bubbleColor: 'border-sky-400',
+    artType: 'gajju',
   },
   {
-    id: 'doraemon',
-    name: 'Doraemon',
-    role: 'Gadget Friend',
-    greeting: "Let's discover something interesting today!",
+    id: 'mithu',
+    name: 'Mithu',
+    role: 'Talking Parrot',
+    greeting: 'Squawk hello! Ready for colourful stories and fruit counting riddles?',
     messages: [
-      'My 4D pocket says curiosity makes your brain super bright!',
-      'Want to try a fun science magnet puzzle with me?',
+      'Try reading short words aloud—my wings love cheerful voices!',
+      'Tap Play Mini-Game for my Fruit Math Riddle!',
     ],
-    initialPos: { xPct: 87, yPct: 14 },
-    bubbleColor: 'border-sky-400',
-    artType: 'doraemon',
+    initialPos: { xPct: 72, yPct: 48 },
+    bubbleColor: 'border-emerald-400',
+    artType: 'mithu',
+  },
+  {
+    id: 'tinku',
+    name: 'Tinku',
+    role: 'Bamboo Panda',
+    greeting: 'Namaste little learner! Spot shapes and colours with me today!',
+    messages: [
+      'Triangles, circles, and squares are hiding all around us!',
+      'Tap Play Mini-Game to solve my Shape Spotter puzzle!',
+    ],
+    initialPos: { xPct: 26, yPct: 76 },
+    bubbleColor: 'border-teal-400',
+    artType: 'tinku',
   },
   {
     id: 'sheru',
@@ -125,8 +142,10 @@ export const EarlyDashboard: React.FC = () => {
     updateStudentPreferences,
     autoGameInviteCount,
     incrementAutoGameInvite,
+    awardQuestionReward,
     logout,
   } = useApp();
+  const [slideAttempts, setSlideAttempts] = useState(0);
   const navigate = useNavigate();
 
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
@@ -143,6 +162,7 @@ export const EarlyDashboard: React.FC = () => {
   const [showDrawingStudio, setShowDrawingStudio] = useState(false);
   const [activeMascotGame, setActiveMascotGame] = useState<MascotId | null>(null);
   const [showAutoInvite, setShowAutoInvite] = useState(false);
+  const autoInviteScheduledRef = useRef(false);
 
   // Mini Balloon-Pop Game state
   const [gameTarget, setGameTarget] = useState(5);
@@ -158,7 +178,8 @@ export const EarlyDashboard: React.FC = () => {
 
   // Automatic mini-game invitation: maximum 3 appearances per learner account, never interrupts open activities
   useEffect(() => {
-    if (autoGameInviteCount >= 3 || activeCard || activeMascotGame) return;
+    if (autoInviteScheduledRef.current || autoGameInviteCount >= 3 || activeCard || activeMascotGame) return;
+    autoInviteScheduledRef.current = true;
     const timer = setTimeout(() => {
       setShowAutoInvite(true);
       incrementAutoGameInvite();
@@ -208,12 +229,18 @@ export const EarlyDashboard: React.FC = () => {
     setShowAutoInvite(false);
     setActiveCard(card);
     setSlideIdx(0);
+    setSlideAttempts(0);
     setQuizFeedback(null);
   };
 
   const handleBalloonTap = (val: number) => {
     if (val === gameTarget) {
       playSuccessChime();
+      awardQuestionReward(
+        `early-balloon-${new Date().toISOString().slice(0, 10)}-${gameTarget}`,
+        1,
+        'Balloon Pop Number Match!'
+      );
       setBalloonFeedback('correct');
       setGameScore((s) => s + 1);
       setGameTarget(Math.floor(Math.random() * 8) + 2);
@@ -345,6 +372,13 @@ export const EarlyDashboard: React.FC = () => {
                     🎨 {showDrawingStudio ? 'Hide Drawing Pad' : 'Open Drawing Pad'}
                   </button>
                 )}
+                <button
+                  type="button"
+                  onClick={() => navigate('/student-dashboard/guardian-report')}
+                  className="px-4 py-2 rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-playful font-bold text-xs shadow cursor-pointer"
+                >
+                  👨‍👩‍👧 Weekly Report (EN / ಕನ್ನಡ)
+                </button>
               </div>
             </div>
 
@@ -408,11 +442,10 @@ export const EarlyDashboard: React.FC = () => {
               <button
                 key={cat}
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-4 py-2 rounded-2xl font-playful font-bold text-sm shrink-0 border-2 transition cursor-pointer ${
-                  selectedCategory === cat
+                className={`px-4 py-2 rounded-2xl font-playful font-bold text-sm shrink-0 border-2 transition cursor-pointer ${selectedCategory === cat
                     ? 'bg-indigo-600 text-white border-indigo-700 shadow-md'
                     : 'bg-white text-slate-700 border-slate-200 hover:border-amber-300'
-                }`}
+                  }`}
               >
                 {cat === 'Stories' ? '🎬 Moral Stories' : cat}
               </button>
@@ -478,8 +511,8 @@ export const EarlyDashboard: React.FC = () => {
           </>
         )}
 
-        {/* INTERACTIVE MINI-GAME + DAILY CHALLENGE + REWARDS ROW */}
-        <section className="grid lg:grid-cols-3 gap-6">
+        {/* INTERACTIVE MINI-GAME + LESSON CHALLENGE ROW */}
+        <section className="grid md:grid-cols-2 gap-6">
           <div className="bg-white rounded-3xl border-4 border-sky-300 p-6 shadow-sm space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -538,31 +571,9 @@ export const EarlyDashboard: React.FC = () => {
               </div>
             </div>
           </div>
-
-          <div className="bg-white rounded-3xl border-4 border-amber-300 p-6 shadow-sm space-y-4">
-            <div className="flex items-center gap-2">
-              <Trophy className="w-6 h-6 text-amber-500" />
-              <h3 className="font-playful text-xl font-bold text-slate-900">Sticker Shelf</h3>
-            </div>
-            <div className="grid grid-cols-3 gap-3 text-center">
-              {[
-                { badge: '🦁', label: 'Sheru Pal', unlocked: true },
-                { badge: '🌸', label: 'Wise Reader', unlocked: completedEarlyIds.length >= 1 },
-                { badge: '🚀', label: 'Math Whiz', unlocked: gameScore >= 2 },
-              ].map((b) => (
-                <div
-                  key={b.label}
-                  className={`p-3 rounded-2xl border-2 ${
-                    b.unlocked ? 'bg-amber-50 border-amber-300' : 'bg-slate-50 border-slate-200 opacity-45'
-                  }`}
-                >
-                  <div className="text-3xl mb-1">{b.badge}</div>
-                  <div className="text-[11px] font-bold text-slate-800">{b.label}</div>
-                </div>
-              ))}
-            </div>
-          </div>
         </section>
+
+        <StarLeaderboard levelTitle={student.classLevel} hideBadges />
       </main>
 
       {/* AUTOMATIC MINI-GAME INVITATION POPUP (MAX 3 TIMES PER ACCOUNT) */}
@@ -620,7 +631,13 @@ export const EarlyDashboard: React.FC = () => {
         <CharacterMiniGameModal
           mascotId={activeMascotGame}
           onClose={() => setActiveMascotGame(null)}
-          onWinStars={(s) => toggleCompleteEarly(`mascot-${activeMascotGame}-${Date.now()}`, s)}
+          onWinStars={(attemptNo) =>
+            awardQuestionReward(
+              `mascot-minigame-${activeMascotGame}-${new Date().toISOString().slice(0, 10)}`,
+              attemptNo,
+              `${activeMascotGame} Mini-Game Complete!`
+            )
+          }
         />
       )}
 
@@ -694,8 +711,15 @@ export const EarlyDashboard: React.FC = () => {
                       <button
                         key={opt.label}
                         onClick={() => {
+                          const nextTry = slideAttempts + 1;
+                          setSlideAttempts(nextTry);
                           if (opt.isCorrect) {
                             playSuccessChime();
+                            awardQuestionReward(
+                              `early-slide-${activeCard.id}-${currentSlide.id}`,
+                              nextTry,
+                              `${activeCard.title} Puzzle Solved!`
+                            );
                             setQuizFeedback({
                               status: 'correct',
                               msg: currentSlide.miniQuiz!.successMessage,
@@ -794,11 +818,10 @@ export const EarlyDashboard: React.FC = () => {
                       });
                       setShowSettings(false);
                     }}
-                    className={`py-2 rounded-xl text-xs font-bold border cursor-pointer ${
-                      student.classLevel === cls
+                    className={`py-2 rounded-xl text-xs font-bold border cursor-pointer ${student.classLevel === cls
                         ? 'bg-amber-500 text-white border-amber-500'
                         : 'bg-slate-50 text-slate-700 border-slate-200'
-                    }`}
+                      }`}
                   >
                     {cls}
                   </button>
@@ -820,9 +843,8 @@ export const EarlyDashboard: React.FC = () => {
                           language: lang,
                         })
                       }
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer ${
-                        student.language === lang ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 border-slate-200'
-                      }`}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer ${student.language === lang ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 border-slate-200'
+                        }`}
                     >
                       {lang}
                     </button>

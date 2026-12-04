@@ -1,4 +1,4 @@
-export type UserRole = 'student' | 'parent' | 'admin' | null;
+export type UserRole = 'student' | null;
 
 export type EducationCategory = 'early' | 'school' | 'puc';
 
@@ -42,6 +42,12 @@ export interface StudentProfile {
   name: string;
   email: string;
   ageOrDob?: string;
+  isUnder18?: boolean;
+  guardianAssisted?: boolean;
+  guardianName?: string;
+  guardianRelation?: string;
+  guardianContact?: string;
+  guardianConsentAccepted?: boolean;
   category: EducationCategory;
   classLevel: ClassLevel;
   board: BoardType;
@@ -55,19 +61,21 @@ export interface StudentProfile {
   onboarded: boolean;
 }
 
-export interface ParentProfile {
-  name: string;
-  email: string;
-  contactNumber: string;
-  linkedStudentName: string;
-  linkedStudentClass: ClassLevel;
-  dailyLimitMinutes: number;
+export interface BadgeItem {
+  id: string;
+  title: string;
+  description: string;
+  emoji: string;
+  tier: 'Bronze' | 'Silver' | 'Gold' | 'Diamond';
+  requirementLabel: string;
 }
 
-export interface AdminProfile {
-  name: string;
-  email: string;
-  roleTitle: string;
+export interface JackpotEvent {
+  id: number;
+  points: number;
+  stars: number;
+  attempt: number;
+  label: string;
 }
 
 export interface EarlyActivitySlide {
@@ -176,7 +184,7 @@ export interface ChapterItem {
   videoResource?: { title: string; url: string; source: string };
   textbookRef?: string;
   keyFormulaOrConcept: string[];
-  flashcards: { front: string; back: string }[];
+  flashcards: { front: string; back: string; hint?: string; tag?: string }[];
   quiz: {
     question: string;
     options: string[];
@@ -220,6 +228,15 @@ export interface DailyProgressPoint {
   progressScore: number;
 }
 
+export interface SubLevelItem {
+  id: string;
+  code: string;
+  title: string;
+  mode: 'lesson' | 'mindmap' | 'flashcards' | 'quiz';
+  subjectId: string;
+  chapterId: string;
+}
+
 export interface RoadmapLevelItem {
   level: number;
   title: string;
@@ -228,12 +245,14 @@ export interface RoadmapLevelItem {
   heroTagline: string;
   subjectIds: string[];
   requiredChapterIds: string[];
+  sublevels?: SubLevelItem[];
   accentColor: string;
 }
 
 export interface CareerGuideItem {
   id: string;
   category: 'Engineering and Technology' | 'Medical and Healthcare' | 'Commerce' | 'Arts and Other Careers';
+  stream?: PucStream | 'All Streams';
   title: string;
   overview: string;
   requiredSubjects: string;
@@ -242,6 +261,8 @@ export interface CareerGuideItem {
   courseOptions: string[];
   skills: string[];
   opportunities: string[];
+  pathwaySteps?: string[];
+  verifiedPortal?: { label: string; url: string };
 }
 
 export interface PracticalLabItem {

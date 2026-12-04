@@ -1,7 +1,17 @@
-import React, { useEffect, useRef, useState } from 'react';
-import * as THREE from 'three';
-import { Lock, CheckCircle2, Sparkles, ZoomIn, ZoomOut, RotateCcw, Compass } from 'lucide-react';
-import { RoadmapLevelItem } from '../../types';
+import React, { useState } from 'react';
+import { motion } from 'framer-motion';
+import {
+  Lock,
+  CheckCircle2,
+  Sparkles,
+  Compass,
+  Flag,
+  BookOpen,
+  Network,
+  HelpCircle,
+  Layers,
+} from 'lucide-react';
+import { RoadmapLevelItem, SubLevelItem } from '../../types';
 
 interface Props {
   levels: RoadmapLevelItem[];
@@ -9,40 +19,18 @@ interface Props {
   completedLevels: number[];
   mode: 'superhero' | 'career';
   onSelectLevel: (level: RoadmapLevelItem) => void;
+  onSelectSublevel?: (level: RoadmapLevelItem, sublevel: SubLevelItem) => void;
 }
 
-/** Generate a crisp circular badge texture with the level number inside */
-function createLevelBadgeTexture(num: number, state: 'completed' | 'unlocked' | 'locked'): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 256;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    const bg = state === 'completed' ? '#DCFCE7' : state === 'unlocked' ? '#E0F2FE' : '#F1F5F9';
-    const ring = state === 'completed' ? '#22C55E' : state === 'unlocked' ? '#38BDF8' : '#94A3B8';
-    const textCol = state === 'completed' ? '#166534' : state === 'unlocked' ? '#0369A1' : '#64748B';
+const SUB_MODE_ICON: Record<SubLevelItem['mode'], React.ElementType> = {
+  lesson: BookOpen,
+  mindmap: Network,
+  flashcards: Layers,
+  quiz: HelpCircle,
+};
 
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, 256, 256);
-
-    ctx.beginPath();
-    ctx.arc(128, 128, 112, 0, Math.PI * 2);
-    ctx.fillStyle = bg;
-    ctx.fill();
-    ctx.lineWidth = 18;
-    ctx.strokeStyle = ring;
-    ctx.stroke();
-
-    ctx.fillStyle = textCol;
-    ctx.font = 'bold 118px Plus Jakarta Sans, Inter, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(String(num), 128, 134);
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.needsUpdate = true;
-  return tex;
-}
+/** Horizontal S-curve offsets (%) as path winds bottom-to-top Candy Crush style */
+const S_CURVE_OFFSETS = [0, -18, -26, -12, 16, 26, 14, -14, -24, 0];
 
 export const Roadmap3D: React.FC<Props> = ({
   levels,
@@ -50,292 +38,72 @@ export const Roadmap3D: React.FC<Props> = ({
   completedLevels,
   mode,
   onSelectLevel,
+  onSelectSublevel,
 }) => {
-  const mountRef = useRef<HTMLDivElement | null>(null);
-  const [zoom, setZoom] = useState(1);
-  const [yaw, setYaw] = useState(0);
   const [lockedNotice, setLockedNotice] = useState<string | null>(null);
-  const [webglOk, setWebglOk] = useState(true);
-  const dragRef = useRef<{ active: boolean; lastX: number; moved: boolean }>({
-    active: false,
-    lastX: 0,
-    moved: false,
-  });
+  const [expandedLevel, setExpandedLevel] = useState<number>(unlockedUpTo);
 
-  const handleCardClick = (lvl: RoadmapLevelItem) => {
+  // Render levels BOTTOM-TO-TOP: Level 1 at bottom, highest level (Level 10) at summit
+  const bottomToTopLevels = [...levels].sort((a, b) => b.level - a.level);
+
+  const handleLevelClick = (lvl: RoadmapLevelItem) => {
     if (lvl.level > unlockedUpTo) {
       setLockedNotice(
-        `Level ${lvl.level} is LOCKED! Complete all required chapters and pass the quiz in Level ${lvl.level - 1} first.`
+        `Level ${lvl.level} is LOCKED! Complete the required chapter & pass the quiz in Level ${lvl.level - 1} first.`
       );
       return;
     }
     setLockedNotice(null);
+    setExpandedLevel(lvl.level);
     onSelectLevel(lvl);
   };
 
-  useEffect(() => {
-    const container = mountRef.current;
-    if (!container) return;
-
-    let renderer: THREE.WebGLRenderer | null = null;
-    let rafId = 0;
-
-    try {
-      const scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(
-        44,
-        Math.max(1, container.clientWidth) / Math.max(1, container.clientHeight),
-        0.1,
-        100
+  const handleSubClick = (lvl: RoadmapLevelItem, sub: SubLevelItem) => {
+    if (lvl.level > unlockedUpTo) {
+      setLockedNotice(
+        `Sublevel ${sub.code} is LOCKED until you complete Level ${lvl.level - 1}!`
       );
-
-      renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
-      renderer.setSize(container.clientWidth, container.clientHeight);
-      container.innerHTML = '';
-      container.appendChild(renderer.domElement);
-
-      const worldGroup = new THREE.Group();
-      scene.add(worldGroup);
-
-      // Soft pastel floating particles
-      const pCount = 90;
-      const pPos = new Float32Array(pCount * 3);
-      for (let i = 0; i < pCount * 3; i++) {
-        pPos[i] = (Math.random() - 0.5) * 26;
-      }
-      const pGeo = new THREE.BufferGeometry();
-      pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
-      const pMat = new THREE.PointsMaterial({
-        color: 0xa78bfa,
-        size: 0.14,
-        transparent: true,
-        opacity: 0.45,
-      });
-      scene.add(new THREE.Points(pGeo, pMat));
-
-      const points: THREE.Vector3[] = [];
-      const clickableCircles: THREE.Mesh[] = [];
-      const circleNodes: { group: THREE.Group; baseY: number; idx: number }[] = [];
-      const texturesToDispose: THREE.Texture[] = [];
-
-      const spacing = Math.min(3.3, 13 / Math.max(1, levels.length - 1));
-
-      levels.forEach((lvl, idx) => {
-        const x = (idx - (levels.length - 1) / 2) * spacing;
-        const y = Math.sin(idx * 1.1) * 0.45;
-        const z = idx % 2 === 0 ? 0.65 : -0.65;
-        points.push(new THREE.Vector3(x, y, z));
-
-        const isCompleted = completedLevels.includes(lvl.level);
-        const isUnlocked = lvl.level <= unlockedUpTo;
-        const state: 'completed' | 'unlocked' | 'locked' = isCompleted
-          ? 'completed'
-          : isUnlocked
-          ? 'unlocked'
-          : 'locked';
-
-        const nodeGroup = new THREE.Group();
-        nodeGroup.position.set(x, y, z);
-
-        // White floating platform base
-        const platGeo = new THREE.CylinderGeometry(1.18, 0.95, 0.28, 32);
-        const platMat = new THREE.MeshStandardMaterial({
-          color: 0xffffff,
-          roughness: 0.3,
-          metalness: 0.05,
-        });
-        const platform = new THREE.Mesh(platGeo, platMat);
-        platform.position.y = -0.25;
-        nodeGroup.add(platform);
-
-        // Pastel outer 3D circular rim
-        const discColor = isCompleted ? 0x86efac : isUnlocked ? 0x7dd3fc : 0xe2e8f0;
-        const discGeo = new THREE.CylinderGeometry(0.95, 0.95, 0.22, 36);
-        const badgeTex = createLevelBadgeTexture(lvl.level, state);
-        texturesToDispose.push(badgeTex);
-
-        const sideMat = new THREE.MeshStandardMaterial({
-          color: discColor,
-          roughness: 0.35,
-          metalness: 0.1,
-        });
-        const topMat = new THREE.MeshBasicMaterial({ map: badgeTex });
-
-        const circleMesh = new THREE.Mesh(discGeo, [sideMat, topMat, sideMat]);
-        circleMesh.rotation.x = 0.35; // Tilt gently toward camera so number inside circle is crisp & readable
-        circleMesh.userData = { levelIndex: idx };
-        nodeGroup.add(circleMesh);
-        clickableCircles.push(circleMesh);
-
-        worldGroup.add(nodeGroup);
-        circleNodes.push({ group: nodeGroup, baseY: y, idx });
-      });
-
-      // Lavender connecting 3D pathway
-      if (points.length >= 2) {
-        const curve = new THREE.CatmullRomCurve3(points);
-        const tubeGeo = new THREE.TubeGeometry(curve, 56, 0.11, 10, false);
-        const tubeMat = new THREE.MeshStandardMaterial({
-          color: 0xc4b5fd,
-          roughness: 0.35,
-          metalness: 0.1,
-        });
-        const pathway = new THREE.Mesh(tubeGeo, tubeMat);
-        pathway.position.y = -0.22;
-        worldGroup.add(pathway);
-      }
-
-      const ambient = new THREE.AmbientLight(0xffffff, 1.25);
-      const dir = new THREE.DirectionalLight(0xffffff, 0.9);
-      dir.position.set(4, 9, 8);
-      scene.add(ambient, dir);
-
-      // Raycaster for clicking directly on 3D circular level nodes
-      const raycaster = new THREE.Raycaster();
-      const pointer = new THREE.Vector2();
-      const domEl = renderer.domElement;
-
-      const handleCanvasClick = (ev: MouseEvent) => {
-        if (dragRef.current.moved) return;
-        const rect = domEl.getBoundingClientRect();
-        pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
-        pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
-        raycaster.setFromCamera(pointer, camera);
-        const hits = raycaster.intersectObjects(clickableCircles);
-        if (hits.length > 0) {
-          const hitIdx = hits[0].object.userData?.levelIndex;
-          if (typeof hitIdx === 'number' && levels[hitIdx]) {
-            handleCardClick(levels[hitIdx]);
-          }
-        }
-      };
-      domEl.addEventListener('click', handleCanvasClick);
-
-      const onResize = () => {
-        if (!container || !renderer) return;
-        camera.aspect = Math.max(1, container.clientWidth) / Math.max(1, container.clientHeight);
-        camera.updateProjectionMatrix();
-        renderer.setSize(container.clientWidth, container.clientHeight);
-      };
-      window.addEventListener('resize', onResize);
-
-      const clock = new THREE.Clock();
-      const animate = () => {
-        rafId = requestAnimationFrame(animate);
-        const t = clock.getElapsedTime();
-        worldGroup.rotation.y += (yaw - worldGroup.rotation.y) * 0.08;
-        const dist = 12.2 / zoom;
-        camera.position.set(0, 4.3 / zoom, dist);
-        camera.lookAt(0, -0.1, 0);
-
-        circleNodes.forEach(({ group, baseY, idx }) => {
-          group.position.y = baseY + Math.sin(t * 1.6 + idx * 0.8) * 0.09;
-        });
-
-        renderer?.render(scene, camera);
-      };
-      animate();
-
-      return () => {
-        cancelAnimationFrame(rafId);
-        domEl.removeEventListener('click', handleCanvasClick);
-        window.removeEventListener('resize', onResize);
-        texturesToDispose.forEach((tx) => tx.dispose());
-        pGeo.dispose();
-        pMat.dispose();
-        renderer?.dispose();
-      };
-    } catch {
-      setWebglOk(false);
+      return;
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [levels, unlockedUpTo, completedLevels, mode, zoom, yaw]);
+    setLockedNotice(null);
+    if (onSelectSublevel) {
+      onSelectSublevel(lvl, sub);
+    } else {
+      onSelectLevel(lvl);
+    }
+  };
 
   return (
     <div className="rounded-3xl bg-white text-slate-900 border border-indigo-100 shadow-lg overflow-hidden">
-      {/* Light Header & 3D Camera Controls */}
+      {/* Header */}
       <div className="px-6 py-4 border-b border-indigo-100 flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-sky-50 via-white to-purple-50">
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white flex items-center justify-center shadow-sm">
             <Compass className="w-5 h-5" />
           </div>
           <div>
             <h2 className="font-display font-extrabold text-base sm:text-lg text-slate-900">
-              {mode === 'superhero' ? '3D Academic Learning Roadmap' : '3D PUC Academic Learning Roadmap'}
+              {mode === 'superhero'
+                ? 'Vertical Adventure Roadmap (Bottom → Summit)'
+                : 'Vertical PUC Academic Roadmap (Bottom → Summit)'}
             </h2>
             <p className="text-[11px] text-slate-500">
-              Click any 3D numbered circle or card below • Drag to orbit • Complete each level’s quiz to unlock the next
+              Start at Level 1 below and climb upward • Tap any unlocked major level or sublevel node
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setZoom((z) => Math.min(1.45, Number((z + 0.15).toFixed(2))))}
-            className="p-2 rounded-xl bg-white border border-slate-200 hover:bg-sky-50 text-slate-700 cursor-pointer"
-            title="Zoom In"
-          >
-            <ZoomIn className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setZoom((z) => Math.max(0.75, Number((z - 0.15).toFixed(2))))}
-            className="p-2 rounded-xl bg-white border border-slate-200 hover:bg-sky-50 text-slate-700 cursor-pointer"
-            title="Zoom Out"
-          >
-            <ZoomOut className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setZoom(1);
-              setYaw(0);
-            }}
-            className="px-3 py-2 rounded-xl bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 text-indigo-700 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
-          >
-            <RotateCcw className="w-3.5 h-3.5" /> Reset View
-          </button>
+        <div className="flex items-center gap-2 text-xs font-bold">
+          <span className="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800">
+            {completedLevels.length}/{levels.length} Done
+          </span>
+          <span className="px-3 py-1 rounded-full bg-sky-50 border border-sky-200 text-sky-800">
+            Unlocked: Level 1–{unlockedUpTo}
+          </span>
         </div>
       </div>
 
-      {/* Bright Light-Themed 3D Canvas */}
-      <div
-        className="relative h-64 sm:h-72 w-full bg-gradient-to-b from-sky-100/80 via-purple-50/70 to-amber-50/50 cursor-grab active:cursor-grabbing"
-        onPointerDown={(e) => {
-          dragRef.current = { active: true, lastX: e.clientX, moved: false };
-        }}
-        onPointerMove={(e) => {
-          if (!dragRef.current.active) return;
-          const dx = e.clientX - dragRef.current.lastX;
-          if (Math.abs(dx) > 4) dragRef.current.moved = true;
-          dragRef.current.lastX = e.clientX;
-          setYaw((y) => Math.max(-0.85, Math.min(0.85, y + dx * 0.006)));
-        }}
-        onPointerUp={() => {
-          setTimeout(() => {
-            dragRef.current.active = false;
-            dragRef.current.moved = false;
-          }, 30);
-        }}
-        onPointerLeave={() => {
-          dragRef.current.active = false;
-        }}
-      >
-        {webglOk ? (
-          <div ref={mountRef} className="w-full h-full" />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center text-xs text-slate-500">
-            3D Connected Learning Pathway Active
-          </div>
-        )}
-        <div className="absolute bottom-3 left-4 text-[11px] font-bold text-slate-700 bg-white/90 px-3 py-1 rounded-full border border-indigo-100 shadow-sm">
-          Unlocked: Level 1 – {unlockedUpTo} of {levels.length}
-        </div>
-      </div>
-
-      {/* Locked Level Feedback */}
+      {/* Locked Feedback Banner */}
       {lockedNotice && (
         <div className="mx-6 mt-4 p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center gap-2">
           <Lock className="w-4 h-4 shrink-0 text-rose-600" />
@@ -343,61 +111,152 @@ export const Roadmap3D: React.FC<Props> = ({
         </div>
       )}
 
-      {/* Pastel Connected Level Selector Strip */}
-      <div className="p-6 grid sm:grid-cols-2 lg:grid-cols-5 gap-3.5 bg-slate-50/50">
-        {levels.map((lvl) => {
-          const isCompleted = completedLevels.includes(lvl.level);
-          const isUnlocked = lvl.level <= unlockedUpTo;
-          return (
-            <button
-              key={lvl.level}
-              type="button"
-              onClick={() => handleCardClick(lvl)}
-              className={`text-left rounded-2xl p-4 border-2 transition cursor-pointer flex flex-col justify-between shadow-sm ${
-                isCompleted
-                  ? 'bg-emerald-50 border-emerald-300 hover:border-emerald-400'
-                  : isUnlocked
-                  ? 'bg-sky-50 border-sky-300 hover:border-indigo-400 hover:-translate-y-1'
-                  : 'bg-slate-100 border-slate-200 opacity-75 hover:border-slate-300'
-              }`}
-            >
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <span
-                    className={`w-8 h-8 rounded-full inline-flex items-center justify-center font-display font-extrabold text-sm border-2 ${
+      {/* Candy Crush-Style Winding Vertical 3D-Elevated Trail (Summit Top -> Base Level 1 Bottom) */}
+      <div className="relative px-4 sm:px-8 py-8 bg-gradient-to-b from-indigo-50/70 via-sky-50/40 to-amber-50/60 overflow-hidden">
+        {/* Summit Banner at Top */}
+        <div className="flex justify-center mb-8">
+          <div className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-display font-extrabold text-xs shadow-md">
+            <Flag className="w-4 h-4" />
+            SUMMIT GOAL • LEVEL {levels.length} MASTERY
+          </div>
+        </div>
+
+        {/* Vertical Winding Spine Connector */}
+        <div
+          aria-hidden="true"
+          className="hidden sm:block absolute left-1/2 top-24 bottom-24 w-3 -translate-x-1/2 rounded-full bg-gradient-to-t from-emerald-300 via-sky-300 to-violet-300 opacity-55 shadow-inner"
+        />
+
+        <div className="relative max-w-4xl mx-auto space-y-6">
+          {bottomToTopLevels.map((lvl, idxFromTop) => {
+            const isCompleted = completedLevels.includes(lvl.level);
+            const isUnlocked = lvl.level <= unlockedUpTo;
+            const isCurrent = lvl.level === unlockedUpTo && !isCompleted;
+            const isExpanded = expandedLevel === lvl.level;
+
+            const offsetPct = S_CURVE_OFFSETS[(lvl.level - 1) % S_CURVE_OFFSETS.length];
+            const sublevels = lvl.sublevels || [];
+
+            return (
+              <div
+                key={lvl.level}
+                className="relative flex flex-col items-center"
+              >
+                {/* Path node container with responsive horizontal S-offset on sm+ */}
+                <motion.div
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: idxFromTop * 0.03 }}
+                  style={{ marginLeft: `${offsetPct}%` }}
+                  className="w-full max-w-lg transition-all"
+                >
+                  <div
+                    onClick={() => handleLevelClick(lvl)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') handleLevelClick(lvl);
+                    }}
+                    className={`rounded-3xl p-4 sm:p-5 border-2 shadow-md transition cursor-pointer ${
                       isCompleted
-                        ? 'bg-emerald-200 border-emerald-500 text-emerald-900'
+                        ? 'bg-gradient-to-r from-emerald-50 to-teal-50 border-emerald-400 hover:shadow-lg'
+                        : isCurrent
+                        ? 'bg-gradient-to-r from-sky-50 via-white to-indigo-50 border-sky-500 ring-4 ring-sky-200/70 hover:-translate-y-0.5'
                         : isUnlocked
-                        ? 'bg-sky-200 border-sky-500 text-sky-900'
-                        : 'bg-slate-200 border-slate-400 text-slate-600'
+                        ? 'bg-white border-indigo-200 hover:border-indigo-400'
+                        : 'bg-slate-100/90 border-slate-300 opacity-80'
                     }`}
                   >
-                    {lvl.level}
-                  </span>
-                  {isCompleted ? (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  ) : isUnlocked ? (
-                    <Sparkles className="w-4 h-4 text-sky-600" />
-                  ) : (
-                    <Lock className="w-4 h-4 text-slate-400" />
-                  )}
-                </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3.5">
+                        {/* Candy-style glossy 3D level medallion */}
+                        <motion.div
+                          animate={isCurrent ? { scale: [1, 1.08, 1] } : undefined}
+                          transition={{ duration: 1.8, repeat: Infinity }}
+                          className={`w-13 h-13 rounded-2xl flex flex-col items-center justify-center font-display font-extrabold border-b-4 shadow-md shrink-0 ${
+                            isCompleted
+                              ? 'bg-gradient-to-b from-emerald-400 to-emerald-600 text-white border-emerald-800'
+                              : isUnlocked
+                              ? 'bg-gradient-to-b from-sky-400 to-indigo-600 text-white border-indigo-800'
+                              : 'bg-gradient-to-b from-slate-300 to-slate-400 text-slate-700 border-slate-500'
+                          }`}
+                        >
+                          <span className="text-[9px] uppercase tracking-wider opacity-85">LVL</span>
+                          <span className="text-lg leading-none">{lvl.level}</span>
+                        </motion.div>
 
-                {/* Strict PUC Rule: show Level N only (no career titles in roadmap) */}
-                <h3 className="font-display font-bold text-sm text-slate-900">
-                  {mode === 'career' ? `Level ${lvl.level}` : lvl.title}
-                </h3>
-                <p className="text-[11px] text-slate-600 mt-1">{lvl.subtitle}</p>
-              </div>
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="font-display font-extrabold text-sm sm:text-base text-slate-900">
+                              {mode === 'career' ? `Level ${lvl.level}` : `Level ${lvl.level}: ${lvl.title}`}
+                            </h3>
+                            {isCurrent && (
+                              <span className="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-extrabold animate-pulse">
+                                NEXT MILESTONE
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs text-slate-600 mt-0.5">{lvl.subtitle}</p>
+                        </div>
+                      </div>
 
-              <div className="mt-3 pt-2.5 border-t border-slate-200/70 flex items-center justify-between text-[11px]">
-                <span className={isUnlocked ? 'text-indigo-700 font-bold' : 'text-slate-500 font-semibold'}>
-                  {isCompleted ? 'Completed ✓' : isUnlocked ? 'Open Level →' : 'Locked 🔒'}
-                </span>
+                      <div className="shrink-0">
+                        {isCompleted ? (
+                          <CheckCircle2 className="w-6 h-6 text-emerald-600" />
+                        ) : isUnlocked ? (
+                          <Sparkles className="w-5 h-5 text-sky-600" />
+                        ) : (
+                          <Lock className="w-5 h-5 text-slate-500" />
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Sublevel Stepping Stones inside this Major Level */}
+                    {sublevels.length > 0 && (isExpanded || isCurrent || isCompleted) && (
+                      <div className="mt-4 pt-3 border-t border-slate-200/80 grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        {sublevels.map((sub) => {
+                          const SubIcon = SUB_MODE_ICON[sub.mode];
+                          return (
+                            <button
+                              key={sub.id}
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleSubClick(lvl, sub);
+                              }}
+                              className={`px-3 py-2 rounded-xl border text-left text-[11px] font-bold flex items-center gap-2 transition cursor-pointer ${
+                                isCompleted
+                                  ? 'bg-white border-emerald-200 text-emerald-900 hover:bg-emerald-100/60'
+                                  : isUnlocked
+                                  ? 'bg-white border-sky-200 text-slate-800 hover:border-indigo-500 hover:bg-indigo-50/50'
+                                  : 'bg-slate-200/70 border-slate-300 text-slate-500'
+                              }`}
+                            >
+                              <span className="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-700 inline-flex items-center justify-center shrink-0">
+                                <SubIcon className="w-3.5 h-3.5" />
+                              </span>
+                              <div className="min-w-0">
+                                <div className="text-[10px] text-indigo-600 font-extrabold">{sub.code}</div>
+                                <div className="truncate">{sub.title}</div>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </motion.div>
               </div>
-            </button>
-          );
-        })}
+            );
+          })}
+        </div>
+
+        {/* Starting Base Marker at Bottom */}
+        <div className="flex justify-center mt-8">
+          <div className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-emerald-600 text-white font-display font-bold text-xs shadow-md">
+            🚀 START HERE • LEVEL 1 FOUNDATION
+          </div>
+        </div>
       </div>
     </div>
   );

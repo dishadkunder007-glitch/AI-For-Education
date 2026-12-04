@@ -1,13 +1,13 @@
 import React from 'react';
+import { RabbitCutout, SheruBhaiCutout } from './PdfCartoonCutouts';
 import {
-  DoraemonCutout,
-  RabbitCutout,
-  SheruBhaiCutout,
-  ShinchanCutout,
-  TomAndJerryCutout,
-} from './PdfCartoonCutouts';
+  ChintuCutout,
+  GajjuCutout,
+  MithuCutout,
+  TinkuCutout,
+} from '../mascots/OriginalMascotCutouts';
 
-export type MascotId = 'tom-jerry' | 'rabbit' | 'shinchan' | 'doraemon' | 'sheru';
+export type MascotId = 'chintu' | 'gajju' | 'mithu' | 'tinku' | 'rabbit' | 'sheru';
 
 export interface MascotMeta {
   id: MascotId;
@@ -20,11 +20,19 @@ export interface MascotMeta {
 
 export const MASCOTS: MascotMeta[] = [
   {
-    id: 'tom-jerry',
-    name: 'Tom and jerry',
-    title: 'Playful Cat & Mouse Cutout',
+    id: 'chintu',
+    name: 'Chintu',
+    title: 'Banyan Grove Squirrel Buddy',
+    gameTitle: 'Science Puzzle & Object Match',
+    accentBg: 'from-amber-100 to-emerald-100',
+    borderColor: 'border-amber-400',
+  },
+  {
+    id: 'gajju',
+    name: 'Gajju',
+    title: 'Playful Baby Elephant',
     gameTitle: 'Memory Match Challenge',
-    accentBg: 'from-slate-100 to-sky-100',
+    accentBg: 'from-sky-100 to-indigo-100',
     borderColor: 'border-sky-400',
   },
   {
@@ -36,20 +44,20 @@ export const MASCOTS: MascotMeta[] = [
     borderColor: 'border-pink-400',
   },
   {
-    id: 'shinchan',
-    name: 'Shinchan',
-    title: 'Cheerful Puzzle Kid',
+    id: 'mithu',
+    name: 'Mithu',
+    title: 'Smart Talking Parrot',
     gameTitle: 'Fun Math & Word Blitz',
-    accentBg: 'from-rose-100 to-amber-100',
-    borderColor: 'border-rose-400',
+    accentBg: 'from-emerald-100 to-lime-100',
+    borderColor: 'border-emerald-400',
   },
   {
-    id: 'doraemon',
-    name: 'Doraemon',
-    title: 'Future Gadget Cat',
-    gameTitle: 'Science Puzzle & Object Match',
-    accentBg: 'from-sky-100 to-cyan-100',
-    borderColor: 'border-sky-400',
+    id: 'tinku',
+    name: 'Tinku',
+    title: 'Bouncy Bamboo Panda',
+    gameTitle: 'Shapes & Nature Spotter',
+    accentBg: 'from-slate-100 to-teal-100',
+    borderColor: 'border-teal-400',
   },
   {
     id: 'sheru',
@@ -69,9 +77,10 @@ export const MascotArtwork: React.FC<{ id: MascotId; className?: string }> = ({
   id,
   className = 'w-16 h-20',
 }) => {
-  if (id === 'tom-jerry') return <TomAndJerryCutout className={className} />;
+  if (id === 'chintu') return <ChintuCutout className={className} />;
+  if (id === 'gajju') return <GajjuCutout className={className} />;
   if (id === 'rabbit') return <RabbitCutout className={className} />;
-  if (id === 'shinchan') return <ShinchanCutout className={className} />;
-  if (id === 'doraemon') return <DoraemonCutout className={className} />;
+  if (id === 'mithu') return <MithuCutout className={className} />;
+  if (id === 'tinku') return <TinkuCutout className={className} />;
   return <SheruBhaiCutout className={className} />;
 };

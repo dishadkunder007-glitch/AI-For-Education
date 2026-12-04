@@ -74,9 +74,9 @@ const FEATURES = [
     color: 'bg-teal-100 text-teal-700',
   },
   {
-    title: 'Parent Monitoring',
-    desc: 'Dedicated parent portal to review study hours, test scores, and daily screen-time limits.',
-    icon: Users,
+    title: 'Badges & Star Leaderboards',
+    desc: 'Earn 10 points per correct answer, attempt-based stars, and daily/weekly milestone badges.',
+    icon: Award,
     color: 'bg-orange-100 text-orange-700',
   },
 ];
@@ -88,11 +88,11 @@ const FAQS = [
   },
   {
     q: 'Are the dashboards really different for Nursery–5, 6–10, and PUC?',
-    a: 'Yes! Early Learners get a playful, colourful world with audio stories, phonics, and drawing activities; Classes 6–10 get an academic workspace with Physics/Chemistry/Biology labs and chapter notes; PUC students get stream-specific Science/Commerce/Arts hubs and entrance mock tests.',
+    a: 'Yes! Early Learners get a playful, colourful world with audio stories, phonics, and fun games; Classes 6–10 get a vertical adventure roadmap with 3D mind maps and PYQs; PUC students get stream-specific Science/Commerce/Arts hubs and entrance mock tests.',
   },
   {
-    q: 'How can parents monitor their child’s learning?',
-    a: 'Parents have a dedicated Parent Portal login where they can track weekly study hours, quiz accuracy, completed chapters, and set healthy daily study goals.',
+    q: 'How does registration work for under-18 students?',
+    a: 'Students under 18 register with parent/guardian-assisted details and consent right inside the Student Create Account screen so families can safely set up their learning profile.',
   },
   {
     q: 'Can students switch their class, board, or language later?',
@@ -106,27 +106,23 @@ export const LandingPage: React.FC = () => {
   const [contactSent, setContactSent] = useState(false);
   const [contactForm, setContactForm] = useState({ name: '', email: '', message: '' });
 
-  const { role, loginAsStudent, updateStudentPreferences } = useApp();
+  const { role, updateStudentPreferences } = useApp();
   const navigate = useNavigate();
 
   const handleExploreLevel = (category: EducationCategory, classLevel: ClassLevel) => {
-    // Parts 3.1 & 4.1: Classes 6-10 and PUC strictly require authentication before accessing protected learning content
-    if ((category === 'school' || category === 'puc') && role !== 'student') {
+    try {
+      sessionStorage.setItem('anviksha_selected_category', category);
+    } catch {
+      // ignore storage errors
+    }
+
+    if (role !== 'student') {
       const params = new URLSearchParams({ category, class: classLevel });
       if (category === 'puc') params.set('stream', 'Science');
       navigate(`/login/student?${params.toString()}`);
       return;
     }
 
-    loginAsStudent({
-      name: category === 'early' ? 'Diya Rao' : category === 'school' ? 'Aarav Sharma' : 'Rohan Kulkarni',
-      category,
-      classLevel,
-      board: category === 'puc' ? 'Karnataka State Board' : 'CBSE',
-      stream: category === 'puc' ? 'Science' : undefined,
-      language: 'English',
-      onboarded: true,
-    });
     updateStudentPreferences({
       category,
       classLevel,
@@ -200,8 +196,8 @@ export const LandingPage: React.FC = () => {
                 <div className="text-xs text-slate-500 font-medium">State, CBSE &amp; ICSE</div>
               </div>
               <div>
-                <div className="font-display font-extrabold text-2xl text-emerald-600">3 Portals</div>
-                <div className="text-xs text-slate-500 font-medium">Student, Parent, Admin</div>
+                <div className="font-display font-extrabold text-2xl text-emerald-600">3 Stages</div>
+                <div className="text-xs text-slate-500 font-medium">Nursery–5, 6–10 &amp; PUC</div>
               </div>
             </div>
           </motion.div>
@@ -334,7 +330,7 @@ export const LandingPage: React.FC = () => {
               Platform Capabilities
             </span>
             <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 mt-2">
-              Everything Learners &amp; Parents Need
+              Everything Students &amp; Families Need
             </h2>
             <p className="text-slate-600 mt-3">
               Built with intelligent guidance, interactive activities, and measurable progress analytics.
@@ -402,7 +398,7 @@ export const LandingPage: React.FC = () => {
               {[
                 { step: '01', title: 'Choose Your Stage & Board', desc: 'Select Nursery–5, Class 6–10, or PUC along with board, stream, and preferred language.' },
                 { step: '02', title: 'Enter Your Tailored Dashboard', desc: 'Experience a playful studio, structured school hub, or rigorous PUC exam workspace.' },
-                { step: '03', title: 'Learn, Practice & Track Growth', desc: 'Ask the AI Assistant, solve quizzes, earn streaks, and share insights with parents.' },
+                { step: '03', title: 'Learn, Practice & Track Growth', desc: 'Ask the AI Assistant, solve daily quizzes, earn stars & virtual badges, and track progress.' },
               ].map((item) => (
                 <div key={item.step} className="flex gap-4 items-start bg-white/5 border border-white/10 rounded-2xl p-4">
                   <span className="font-display font-extrabold text-amber-400 text-lg">{item.step}</span>
@@ -442,8 +438,8 @@ export const LandingPage: React.FC = () => {
                 key={tab.id}
                 onClick={() => setPreviewTab(tab.id)}
                 className={`px-5 py-2.5 rounded-full text-sm font-bold transition cursor-pointer ${previewTab === tab.id
-                    ? 'bg-indigo-700 text-white shadow-md'
-                    : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'
+                  ? 'bg-indigo-700 text-white shadow-md'
+                  : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'
                   }`}
               >
                 {tab.label}
@@ -644,7 +640,7 @@ export const LandingPage: React.FC = () => {
               Have Questions? Reach Out to ANVIKSHA
             </h2>
             <p className="text-slate-600">
-              Whether you are a student, parent, or school administrator, our academic support team is happy to assist you.
+              Whether you are a student or a parent/guardian assisting an under-18 learner, our academic support team is happy to assist you.
             </p>
             <div className="space-y-4 pt-2 text-sm text-slate-700">
               <div className="flex items-center gap-3">
@@ -739,11 +735,10 @@ export const LandingPage: React.FC = () => {
             </ul>
           </div>
           <div>
-            <h4 className="font-bold text-white text-sm mb-3">Portals</h4>
+            <h4 className="font-bold text-white text-sm mb-3">Student Access</h4>
             <ul className="space-y-2 text-xs">
               <li><Link to="/login/student" className="hover:text-white">Student Login &amp; Register</Link></li>
-              <li><Link to="/login/parent" className="hover:text-white">Parent Portal</Link></li>
-              <li><Link to="/login/admin" className="hover:text-white inline-flex items-center gap-1"><ShieldCheck className="w-3.5 h-3.5" /> Admin Portal</Link></li>
+              <li><Link to="/onboarding" className="hover:text-white">Guardian-Assisted Setup</Link></li>
             </ul>
           </div>
           <div>

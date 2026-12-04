@@ -3,9 +3,8 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppProvider, useApp } from './context/AppContext';
 import { LandingPage } from './pages/LandingPage';
 import { StudentAuthPage } from './pages/auth/StudentAuthPage';
-import { ParentAuthPage } from './pages/auth/ParentAuthPage';
-import { AdminAuthPage } from './pages/auth/AdminAuthPage';
 import { OnboardingPage } from './pages/OnboardingPage';
+import { JackpotOverlay } from './components/GamificationHub';
 
 const EarlyDashboard = lazy(() =>
   import('./pages/dashboards/EarlyDashboard').then((m) => ({ default: m.EarlyDashboard }))
@@ -19,11 +18,10 @@ const PucDashboard = lazy(() =>
 const SubjectProgressPage = lazy(() =>
   import('./pages/dashboards/SubjectProgressPage').then((m) => ({ default: m.SubjectProgressPage }))
 );
-const ParentDashboard = lazy(() =>
-  import('./pages/dashboards/ParentDashboard').then((m) => ({ default: m.ParentDashboard }))
-);
-const AdminDashboard = lazy(() =>
-  import('./pages/dashboards/AdminDashboard').then((m) => ({ default: m.AdminDashboard }))
+const GuardianWeeklyReportPage = lazy(() =>
+  import('./pages/dashboards/GuardianWeeklyReportPage').then((m) => ({
+    default: m.GuardianWeeklyReportPage,
+  }))
 );
 
 const PageLoader: React.FC = () => (
@@ -62,16 +60,12 @@ const RequireStudentSubjectProgress: React.FC = () => {
   return <SubjectProgressPage />;
 };
 
-const RequireParentAuth: React.FC = () => {
+const RequireStudentGuardianReport: React.FC = () => {
   const { role } = useApp();
-  if (role !== 'parent') return <Navigate to="/login/parent" replace />;
-  return <ParentDashboard />;
-};
-
-const RequireAdminAuth: React.FC = () => {
-  const { role } = useApp();
-  if (role !== 'admin') return <Navigate to="/login/admin" replace />;
-  return <AdminDashboard />;
+  if (role !== 'student') {
+    return <Navigate to="/login/student" replace />;
+  }
+  return <GuardianWeeklyReportPage />;
 };
 
 export function App() {
@@ -82,16 +76,14 @@ export function App() {
           <Routes>
             <Route path="/" element={<LandingPage />} />
             <Route path="/login/student" element={<StudentAuthPage />} />
-            <Route path="/login/parent" element={<ParentAuthPage />} />
-            <Route path="/login/admin" element={<AdminAuthPage />} />
             <Route path="/onboarding" element={<OnboardingPage />} />
             <Route path="/student-dashboard" element={<StudentDashboardRouter />} />
             <Route path="/student-dashboard/subject-progress" element={<RequireStudentSubjectProgress />} />
-            <Route path="/parent-dashboard" element={<RequireParentAuth />} />
-            <Route path="/admin-dashboard" element={<RequireAdminAuth />} />
+            <Route path="/student-dashboard/guardian-report" element={<RequireStudentGuardianReport />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>
+        <JackpotOverlay />
       </BrowserRouter>
     </AppProvider>
   );

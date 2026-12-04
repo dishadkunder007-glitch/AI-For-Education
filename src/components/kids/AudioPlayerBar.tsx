@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Play, Pause, Volume2, Gauge } from 'lucide-react';
 
 interface Props {
@@ -21,10 +21,21 @@ export const AudioPlayerBar: React.FC<Props> = ({ text, mood }) => {
   const [paused, setPaused] = useState(false);
   const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(1);
   const [progress, setProgress] = useState(0);
+  const [spokenCharIdx, setSpokenCharIdx] = useState<number>(-1);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [selectedVoiceURI, setSelectedVoiceURI] = useState<string>('');
+  const charOffsetRef = useRef(0);
 
   const ttsSupported = typeof window !== 'undefined' && 'speechSynthesis' in window;
+
+  useEffect(() => {
+    setPlaying(false);
+    setPaused(false);
+    setProgress(0);
+    setSpokenCharIdx(-1);
+    charOffsetRef.current = 0;
+    if (ttsSupported) window.speechSynthesis.cancel();
+  }, [text, ttsSupported]);
 
   useEffect(() => {
     if (!ttsSupported) return;
@@ -52,24 +63,40 @@ export const AudioPlayerBar: React.FC<Props> = ({ text, mood }) => {
     return () => clearInterval(interval);
   }, [playing, paused, speed]);
 
-  const startSpeech = (rateVal = speed) => {
+  const startSpeech = (rateVal = speed, fromOffset = 0) => {
     if (!ttsSupported) return;
     window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
+    const safeOffset = Math.max(0, Math.min(fromOffset, Math.max(0, text.length - 1)));
+    const slice = safeOffset > 0 ? text.slice(safeOffset) : text;
+    if (!slice.trim()) return;
+
+    const utter = new SpeechSynthesisUtterance(slice);
     utter.rate = rateVal;
     utter.pitch = MOOD_STYLE[mood].pitch;
     const voiceObj = voices.find((v) => v.voiceURI === selectedVoiceURI);
     if (voiceObj) utter.voice = voiceObj;
+    utter.onboundary = (ev) => {
+      if (typeof ev.charIndex === 'number') {
+        const absIdx = safeOffset + ev.charIndex;
+        charOffsetRef.current = absIdx;
+        setSpokenCharIdx(absIdx);
+        if (text.length > 0) {
+          setProgress(Math.min(99, Math.round((absIdx / text.length) * 100)));
+        }
+      }
+    };
     utter.onend = () => {
       setPlaying(false);
       setPaused(false);
       setProgress(100);
+      setSpokenCharIdx(-1);
+      charOffsetRef.current = 0;
     };
     utter.onerror = () => {
       setPlaying(false);
       setPaused(false);
     };
-    setProgress(5);
+    if (safeOffset === 0) setProgress(5);
     setPlaying(true);
     setPaused(false);
     window.speechSynthesis.speak(utter);
@@ -78,7 +105,7 @@ export const AudioPlayerBar: React.FC<Props> = ({ text, mood }) => {
   const handlePlayPause = () => {
     if (!ttsSupported) return;
     if (!playing) {
-      startSpeech();
+      startSpeech(speed, 0);
     } else if (!paused) {
       window.speechSynthesis.pause();
       setPaused(true);
@@ -89,6 +116,24 @@ export const AudioPlayerBar: React.FC<Props> = ({ text, mood }) => {
   };
 
   const moodMeta = MOOD_STYLE[mood];
+
+  const renderHighlightedText = () => {
+    if (spokenCharIdx < 0 || spokenCharIdx >= text.length) {
+      return text;
+    }
+    const before = text.slice(0, spokenCharIdx);
+    const rest = text.slice(spokenCharIdx);
+    const wordMatch = rest.match(/^\S+/);
+    const word = wordMatch ? wordMatch[0] : '';
+    const after = rest.slice(word.length);
+    return (
+      <>
+        <span className="text-slate-500">{before}</span>
+        <mark className="bg-amber-300 text-slate-950 font-bold rounded px-0.5">{word}</mark>
+        <span>{after}</span>
+      </>
+    );
+  };
 
   return (
     <div className="rounded-2xl bg-sky-50 border-2 border-sky-200 p-4 space-y-3">
@@ -110,7 +155,7 @@ export const AudioPlayerBar: React.FC<Props> = ({ text, mood }) => {
               type="button"
               onClick={() => {
                 setSpeed(sp);
-                if (playing) startSpeech(sp);
+                if (playing && !paused) startSpeech(sp, charOffsetRef.current);
               }}
               className={`px-2 py-0.5 rounded-lg text-xs font-bold cursor-pointer ${
                 speed === sp ? 'bg-sky-600 text-white' : 'bg-white border border-sky-200 text-slate-700'
@@ -155,6 +200,10 @@ export const AudioPlayerBar: React.FC<Props> = ({ text, mood }) => {
             ))}
           </select>
         )}
+      </div>
+
+      <div className="px-3 py-2 rounded-xl bg-white/90 border border-sky-200 text-xs text-slate-700 leading-relaxed">
+        {renderHighlightedText()}
       </div>
 
       <p className="text-[10px] text-slate-500">

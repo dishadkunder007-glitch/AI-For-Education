@@ -1,0 +1,835 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// 1. STUDENT MANAGEMENT
+// ============================================================================
+
+model Student {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String?
+  googleId     String?   @unique
+  authProvider String    @default("local") // 'local' | 'google' | 'both'
+  avatarUrl    String?
+  role         String    @default("student")
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  profile          StudentProfile?
+  preferences      StudentPreferences?
+  guardianConsent  GuardianConsent?
+  progress         StudentProgress?
+  activityAttempts ActivityAttempt[]
+  quizAttempts     QuizAttempt[]
+  mockAttempts     MockTestAttempt[]
+  omrSubmissions   OMRSubmission[]
+  subjectProgress  SubjectProgress[]
+  chapterProgress  ChapterProgress[]
+  studySessions    StudySession[]
+  rewardClaims     StudentRewardClaim[]
+  studyTasks       StudentTask[]
+  calendarEvents   StudentCalendarEvent[]
+  conversations    AIConversation[]
+  aiUsageLogs      AIUsageLog[]
+  teachBackSessions  TeachBackSession[]
+  mistakeAnalyses    MistakeAnalysis[]
+  mistakeFingerprint MistakeFingerprint[]
+
+  @@index([email])
+  @@map("students")
+}
+
+model StudentProfile {
+  id           String   @id @default(cuid())
+  studentId    String   @unique
+  fullName     String
+  ageOrDob     String?
+  isUnder18    Boolean  @default(true)
+  xp           Int      @default(100)
+  stars        Int      @default(5)
+  streakDays   Int      @default(1)
+  dailyStars   Int      @default(0)
+  weeklyStars  Int      @default(0)
+  lastRewardOn String?
+  avatarColor  String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@map("student_profiles")
+}
+
+model StudentPreferences {
+  id                String   @id @default(cuid())
+  studentId         String   @unique
+  educationStage    String   // 'early' | 'school' | 'puc'
+  classLevel        String   // 'Nursery'..'Class 10' | '1st PUC' | '2nd PUC'
+  board             String   @default("CBSE")
+  stream            String?  // 'Science' | 'Commerce' | 'Arts / Humanities'
+  scienceCombo      String?  // 'PCMB' | 'PCMC'
+  preferredLanguage String   @default("English")
+  onboarded         Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([educationStage, classLevel])
+  @@map("student_preferences")
+}
+
+model GuardianConsent {
+  id               String    @id @default(cuid())
+  studentId        String    @unique
+  guardianAssisted Boolean   @default(true)
+  guardianName     String?
+  guardianRelation String?
+  guardianContact  String?
+  consentAccepted  Boolean   @default(false)
+  consentedAt      DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@map("guardian_consents")
+}
+
+// ============================================================================
+// 2. ACADEMIC STRUCTURE
+// ============================================================================
+
+model EducationStage {
+  id          String   @id @default(cuid())
+  code        String   @unique // 'early' | 'school' | 'puc'
+  name        String
+  description String?
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  classes  Class[]
+  subjects Subject[]
+
+  @@map("education_stages")
+}
+
+model Class {
+  id        String   @id @default(cuid())
+  stageId   String
+  name      String   @unique // 'Nursery', 'Class 8', '1st PUC', etc.
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  stage      EducationStage     @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  questions  Question[]
+  activities LearningActivity[]
+
+  @@index([stageId])
+  @@map("classes")
+}
+
+model Board {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  name      String   @unique
+  createdAt DateTime @default(now())
+
+  @@map("boards")
+}
+
+model Stream {
+  id        String   @id @default(cuid())
+  code      String   @unique // 'Science' | 'Commerce' | 'Arts / Humanities'
+  name      String
+  createdAt DateTime @default(now())
+
+  subjects Subject[]
+
+  @@map("streams")
+}
+
+model Subject {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  stageId     String
+  streamId    String?
+  name        String
+  description String?
+  icon        String?
+  color       String?
+  createdAt   DateTime @default(now())
+
+  stage           EducationStage     @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  stream          Stream?            @relation(fields: [streamId], references: [id], onDelete: SetNull)
+  chapters        Chapter[]
+  questions       Question[]
+  practiceSets    PracticeSet[]
+  quizzes         Quiz[]
+  mockTests       MockTest[]
+  omrTests        OMRTest[]
+  resources       LearningResource[]
+  subjectProgress SubjectProgress[]
+  studySessions   StudySession[]
+
+  @@index([stageId, streamId])
+  @@map("subjects")
+}
+
+model Chapter {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  subjectId   String
+  number      Int
+  title       String
+  subBranch   String?
+  summary     String
+  duration    String?
+  textbookRef String?
+  objectives  Json?
+  keyConcepts Json?
+  createdAt   DateTime @default(now())
+
+  subject         Subject            @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  topics          Topic[]
+  questions       Question[]
+  chapterProgress ChapterProgress[]
+
+  @@unique([subjectId, number])
+  @@index([subjectId])
+  @@map("chapters")
+}
+
+model Topic {
+  id          String   @id @default(cuid())
+  chapterId   String
+  name        String
+  description String?
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  chapter   Chapter    @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+  questions Question[]
+
+  @@unique([chapterId, name])
+  @@index([chapterId])
+  @@map("topics")
+}
+
+// ============================================================================
+// 3. EDUCATIONAL CONTENT
+// ============================================================================
+
+model Question {
+  id           String   @id @default(cuid())
+  externalCode String   @unique // e.g., C8-P-M01, pm-phy-1
+  bankMode     String   // 'practice' | 'quiz' | 'mock' | 'omr'
+  stageCode    String   // 'school' | 'puc'
+  classId      String?
+  classLabel   String
+  subjectId    String
+  subjectName  String
+  chapterId    String?
+  topicId      String?
+  topicName    String?
+  difficulty   String   @default("Medium")
+  prompt       String
+  createdAt    DateTime @default(now())
+
+  classLevel  Class?               @relation(fields: [classId], references: [id], onDelete: SetNull)
+  subject     Subject              @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  chapter     Chapter?             @relation(fields: [chapterId], references: [id], onDelete: SetNull)
+  topic       Topic?               @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  options     AnswerOption[]
+  explanation QuestionExplanation?
+  omrItems    OMRQuestion[]
+
+  @@index([bankMode, classLabel, subjectName])
+  @@map("questions")
+}
+
+model AnswerOption {
+  id          String  @id @default(cuid())
+  questionId  String
+  optionIndex Int
+  optionText  String
+  isCorrect   Boolean @default(false)
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([questionId, optionIndex])
+  @@map("answer_options")
+}
+
+model QuestionExplanation {
+  id         String @id @default(cuid())
+  questionId String @unique
+  text       String
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@map("question_explanations")
+}
+
+model PracticeSet {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  title       String
+  classLabel  String
+  subjectId   String
+  description String?
+  createdAt   DateTime @default(now())
+
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@index([classLabel, subjectId])
+  @@map("practice_sets")
+}
+
+model Quiz {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  title       String
+  classLabel  String
+  subjectId   String
+  chapterSlug String?
+  passPct     Int      @default(50)
+  createdAt   DateTime @default(now())
+
+  subject  Subject       @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  attempts QuizAttempt[]
+
+  @@index([classLabel, subjectId])
+  @@map("quizzes")
+}
+
+model MockTest {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  title       String
+  classLabel  String
+  subjectId   String
+  durationSec Int      @default(600)
+  totalMarks  Int      @default(10)
+  createdAt   DateTime @default(now())
+
+  subject  Subject           @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  attempts MockTestAttempt[]
+
+  @@index([classLabel, subjectId])
+  @@map("mock_tests")
+}
+
+model OMRTest {
+  id           String   @id @default(cuid())
+  code         String   @unique
+  title        String
+  stream       String   // 'Science' | 'Commerce' | 'Arts / Humanities'
+  scienceCombo String?  // 'PCMB' | 'PCMC'
+  subjectId    String?
+  durationSec  Int      @default(1800)
+  marksRight   Int      @default(4)
+  marksWrong   Int      @default(1)
+  createdAt    DateTime @default(now())
+
+  subject     Subject?        @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  questions   OMRQuestion[]
+  submissions OMRSubmission[]
+
+  @@index([stream, scienceCombo])
+  @@map("omr_tests")
+}
+
+model OMRQuestion {
+  id         String @id @default(cuid())
+  omrTestId  String
+  questionId String
+  orderIndex Int
+
+  omrTest  OMRTest  @relation(fields: [omrTestId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([omrTestId, questionId])
+  @@unique([omrTestId, orderIndex])
+  @@map("omr_questions")
+}
+
+model LearningActivity {
+  id          String   @id @default(cuid())
+  externalId  String   @unique
+  title       String
+  category    String   // 'English' | 'Mathematics' | 'Kannada / Regional Language' | 'General Knowledge' | etc.
+  subtitle    String?
+  classId     String?
+  classGroups Json
+  starsReward Int      @default(3)
+  duration    String?
+  slidesJson  Json
+  createdAt   DateTime @default(now())
+
+  classLevel Class?            @relation(fields: [classId], references: [id], onDelete: SetNull)
+  attempts   ActivityAttempt[]
+
+  @@index([category])
+  @@map("learning_activities")
+}
+
+model NurseryRhyme {
+  id          String   @id @default(cuid())
+  externalId  String   @unique
+  title       String
+  subtitle    String?
+  classGroups Json
+  lyricsJson  Json
+  starsReward Int      @default(3)
+  createdAt   DateTime @default(now())
+
+  @@map("nursery_rhymes")
+}
+
+model LearningResource {
+  id             String   @id @default(cuid())
+  externalId     String   @unique
+  title          String
+  subjectId      String?
+  subjectName    String
+  chapterTitle   String
+  topicName      String
+  resourceType   String   // 'Notes' | 'PDFs' | 'Videos' | 'Text Lessons' | 'Practice Questions' | 'Quizzes' | 'Flashcards'
+  stageLevel     String   // 'school' | 'puc'
+  durationOrSize String?
+  summary        String
+  createdAt      DateTime @default(now())
+
+  subject Subject? @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+
+  @@index([stageLevel, subjectName])
+  @@map("learning_resources")
+}
+
+// ============================================================================
+// 4. PROGRESS & ASSESSMENT
+// ============================================================================
+
+model StudentProgress {
+  id                   String   @id @default(cuid())
+  studentId            String   @unique
+  completedEarlyIds    Json     @default("[]")
+  completedChapterIds  Json     @default("[]")
+  passedQuizChapterIds Json     @default("[]")
+  passedRoadmapKeys    Json     @default("[]")
+  earnedBadgeIds       Json     @default("[]")
+  bookmarkedResourceIds Json    @default("[]")
+  quizScores            Json     @default("{}")
+  weeklyProgress        Json     @default("[]")
+  apexMasteryHistory    Json     @default("[]")
+  autoGameInviteCount   Int      @default(0)
+  totalStudySeconds    Int      @default(0)
+  updatedAt            DateTime @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@map("student_progress")
+}
+
+model ActivityAttempt {
+  id            String   @id @default(cuid())
+  studentId     String
+  activityId    String
+  attemptNumber Int      @default(1)
+  completed     Boolean  @default(true)
+  starsAwarded  Int      @default(0)
+  pointsAwarded Int      @default(0)
+  createdAt     DateTime @default(now())
+
+  student  Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  activity LearningActivity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, activityId])
+  @@map("activity_attempts")
+}
+
+model QuizAttempt {
+  id            String   @id @default(cuid())
+  studentId     String
+  quizId        String?
+  chapterSlug   String?
+  subjectName   String
+  scorePct      Int
+  correctCount  Int
+  totalCount    Int
+  answersJson   Json
+  pointsAwarded Int      @default(0)
+  starsAwarded  Int      @default(0)
+  createdAt     DateTime @default(now())
+
+  student         Student           @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  quiz            Quiz?             @relation(fields: [quizId], references: [id], onDelete: SetNull)
+  mistakeAnalyses MistakeAnalysis[]
+
+  @@index([studentId, createdAt])
+  @@map("quiz_attempts")
+}
+
+model MockTestAttempt {
+  id            String   @id @default(cuid())
+  studentId     String
+  mockTestId    String?
+  classLabel    String
+  subjectName   String
+  correctCount  Int
+  totalCount    Int
+  scorePct      Int
+  answersJson   Json
+  durationSec   Int      @default(0)
+  pointsAwarded Int      @default(0)
+  starsAwarded  Int      @default(0)
+  createdAt     DateTime @default(now())
+
+  student  Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  mockTest MockTest? @relation(fields: [mockTestId], references: [id], onDelete: SetNull)
+
+  @@index([studentId, createdAt])
+  @@map("mock_test_attempts")
+}
+
+model OMRSubmission {
+  id            String   @id @default(cuid())
+  studentId     String
+  omrTestId     String?
+  stream        String
+  scienceCombo  String?
+  correctCount  Int
+  wrongCount    Int
+  unanswered    Int
+  netScore      Int
+  maxScore      Int
+  answersJson   Json
+  pointsAwarded Int      @default(0)
+  starsAwarded  Int      @default(0)
+  createdAt     DateTime @default(now())
+
+  student Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  omrTest OMRTest? @relation(fields: [omrTestId], references: [id], onDelete: SetNull)
+
+  @@index([studentId, createdAt])
+  @@map("omr_submissions")
+}
+
+model SubjectProgress {
+  id                String   @id @default(cuid())
+  studentId         String
+  subjectId         String
+  completedChapters Int      @default(0)
+  totalStudySeconds Int      @default(0)
+  masteryPct        Int      @default(0)
+  updatedAt         DateTime @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, subjectId])
+  @@map("subject_progress")
+}
+
+model ChapterProgress {
+  id          String   @id @default(cuid())
+  studentId   String
+  chapterId   String
+  completed   Boolean  @default(false)
+  quizPassed  Boolean  @default(false)
+  bestScore   Int      @default(0)
+  updatedAt   DateTime @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  chapter Chapter @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, chapterId])
+  @@map("chapter_progress")
+}
+
+model StudySession {
+  id            String   @id @default(cuid())
+  studentId     String
+  subjectId     String?
+  subjectName   String
+  activeSeconds Int
+  sessionDate   String   // YYYY-MM-DD
+  createdAt     DateTime @default(now())
+
+  student Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  subject Subject? @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+
+  @@index([studentId, sessionDate])
+  @@map("study_sessions")
+}
+
+model StudentRewardClaim {
+  id            String   @id @default(cuid())
+  studentId     String
+  rewardKey     String
+  attemptNumber Int      @default(1)
+  points        Int      @default(10)
+  stars         Int      @default(3)
+  label         String
+  createdAt     DateTime @default(now())
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, rewardKey])
+  @@index([studentId, createdAt])
+  @@map("student_reward_claims")
+}
+
+model StudentTask {
+  id        String   @id @default(cuid())
+  studentId String
+  title     String
+  subject   String
+  due       String
+  completed Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId])
+  @@map("student_tasks")
+}
+
+model StudentCalendarEvent {
+  id        String   @id @default(cuid())
+  studentId String
+  date      String
+  title     String
+  eventType String
+  subject   String
+  completed Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, date])
+  @@map("student_calendar_events")
+}
+
+// ============================================================================
+// 5. AI SYSTEM & CURRICULUM RAG (PGVECTOR)
+// ============================================================================
+
+model AIConversation {
+  id             String    @id @default(cuid())
+  studentId      String
+  title          String
+  educationStage String
+  classLevel     String
+  board          String?
+  stream         String?
+  subject        String?
+  chapter        String?
+  language       String    @default("English")
+  retentionUntil DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  student  Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  messages AIMessage[]
+  logs     AIUsageLog[]
+
+  @@index([studentId, updatedAt])
+  @@map("ai_conversations")
+}
+
+model AIMessage {
+  id             String   @id @default(cuid())
+  conversationId String
+  role           String   // 'user' | 'assistant' | 'tool'
+  content        String
+  citationsJson  Json?
+  toolCallsJson  Json?
+  attachmentName String?
+  createdAt      DateTime @default(now())
+
+  conversation AIConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@map("ai_messages")
+}
+
+model AIUsageLog {
+  id               String   @id @default(cuid())
+  studentId        String
+  conversationId   String?
+  provider         String
+  model            String
+  actionType       String   // 'chat' | 'explain' | 'generate-questions' | 'summarize'
+  promptTokens     Int      @default(0)
+  completionTokens Int      @default(0)
+  totalTokens      Int      @default(0)
+  latencyMs        Int      @default(0)
+  success          Boolean  @default(true)
+  errorMessage     String?
+  createdAt        DateTime @default(now())
+
+  student      Student         @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  conversation AIConversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+
+  @@index([studentId, createdAt])
+  @@map("ai_usage_logs")
+}
+
+model CurriculumDocument {
+  id             String   @id @default(cuid())
+  sourceKey      String   @unique
+  title          String
+  sourceType     String   // 'chapter_summary' | 'moral_story' | 'early_card' | 'career_guide' | 'practical_lab' | 'uploaded_material'
+  educationStage String   // 'early' | 'school' | 'puc'
+  classLevel     String?  // 'Class 8' | '2nd PUC' | etc.
+  board          String?
+  stream         String?
+  subject        String
+  chapter        String?
+  topic          String?
+  language       String   @default("English")
+  content        String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  chunks DocumentChunk[]
+
+  @@index([educationStage, classLevel, stream, subject])
+  @@map("curriculum_documents")
+}
+
+model DocumentChunk {
+  id         String   @id @default(cuid())
+  documentId String
+  chunkIndex Int
+  content    String
+  tokenCount Int      @default(0)
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  document  CurriculumDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  embedding DocumentEmbedding?
+
+  @@unique([documentId, chunkIndex])
+  @@index([documentId])
+  @@map("document_chunks")
+}
+
+model DocumentEmbedding {
+  id             String                       @id @default(cuid())
+  chunkId        String                       @unique
+  model          String
+  dimensions     Int                          @default(384)
+  embedding      Unsupported("vector(384)")?
+  embeddingArray Json?                        // Portable mirror JSON array when reading metadata cleanly
+  createdAt      DateTime                     @default(now())
+
+  chunk DocumentChunk @relation(fields: [chunkId], references: [id], onDelete: Cascade)
+
+  @@map("document_embeddings")
+}
+
+// ============================================================================
+// 6. TEACH-BACK MODE & MISTAKE AUTOPSY (ADDITIVE)
+// ============================================================================
+
+model TeachBackSession {
+  id              String    @id @default(cuid())
+  studentId       String
+  board           String
+  classLevel      String    @map("class")
+  stream          String?
+  subject         String
+  chapter         String
+  concept         String
+  language        String    @default("EN") // 'EN' | 'KN'
+  mascot          String    // 'Doraemon' | 'Iron Man' | 'Researcher'
+  status          String    @default("ACTIVE") // 'ACTIVE' | 'COMPLETED' | 'ABANDONED'
+  turnCount       Int       @default(0)
+  score           Int?
+  coveredPoints   Json      @default("[]")
+  missedPoints    Json      @default("[]")
+  incorrectPoints Json      @default("[]")
+  feedbackSummary String?
+  xpAwarded       Int       @default(0)
+  retentionUntil  DateTime?
+  createdAt       DateTime  @default(now())
+  completedAt     DateTime?
+
+  student Student        @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  turns   TeachBackTurn[]
+
+  @@index([studentId])
+  @@index([createdAt])
+  @@index([chapter, subject])
+  @@map("teach_back_sessions")
+}
+
+model TeachBackTurn {
+  id        String   @id @default(cuid())
+  sessionId String
+  role      String   // 'STUDENT' | 'MASCOT'
+  content   String
+  inputMode String   @default("TEXT") // 'TEXT' | 'VOICE'
+  createdAt DateTime @default(now())
+
+  session TeachBackSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, createdAt])
+  @@map("teach_back_turns")
+}
+
+model MistakeAnalysis {
+  id                String   @id @default(cuid())
+  studentId         String
+  quizAttemptId     String
+  questionId        String
+  subject           String
+  chapter           String
+  topic             String?
+  category          String   // 'CONCEPT_GAP' | 'CARELESS_SLIP' | 'MISREAD_QUESTION' | 'TIME_PRESSURE' | 'CALCULATION_ERROR' | 'OTHER'
+  confidence        Float    @default(0.5)
+  explanation       String
+  suggestedFix      String
+  timeSpentSeconds  Int?
+  answerChangeCount Int      @default(0)
+  createdAt         DateTime @default(now())
+
+  student     Student     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  quizAttempt QuizAttempt @relation(fields: [quizAttemptId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, quizAttemptId, questionId])
+  @@index([studentId])
+  @@index([category])
+  @@index([createdAt])
+  @@map("mistake_analyses")
+}
+
+model MistakeFingerprint {
+  id               String   @id @default(cuid())
+  studentId        String
+  subject          String   @default("ALL") // 'ALL' or specific subject name
+  countsByCategory Json     @default("{}")
+  topWeakTopics    Json     @default("[]")
+  lastComputedAt   DateTime @default(now())
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, subject])
+  @@index([studentId])
+  @@map("mistake_fingerprints")
+}

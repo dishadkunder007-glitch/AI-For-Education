@@ -38,6 +38,7 @@ import {
   PucStream,
   RoadmapLevelItem,
   SubjectItem,
+  SubLevelItem,
 } from '../../types';
 import { ChapterLearningView } from '../../components/ChapterLearningView';
 import { ThreeUniverseBackground } from '../../components/3d/ThreeUniverseBackground';
@@ -46,6 +47,8 @@ import { FloatingAiAssistant } from '../../components/FloatingAiAssistant';
 import { WeeklyProgressChart } from '../../components/WeeklyProgressChart';
 import { PyqViewerModal } from '../../components/PyqViewerModal';
 import { CompanionConfig, FloatingCompanionSystem } from '../../components/FloatingCompanionSystem';
+import { getStageMascot } from '../../config/mascots';
+import { DailyChallengeWidget, StarLeaderboard, VirtualRewardsPanel } from '../../components/GamificationHub';
 
 type PucTab =
   | 'hub'
@@ -76,6 +79,8 @@ const CAREER_CATEGORIES: CareerGuideItem['category'][] = [
   'Arts and Other Careers',
 ];
 
+const PUC_MASCOT = getStageMascot('puc');
+
 const PUC_PROFESSIONAL_COMPANIONS: CompanionConfig[] = [
   {
     id: 'police',
@@ -104,17 +109,57 @@ const PUC_PROFESSIONAL_COMPANIONS: CompanionConfig[] = [
     artType: 'doctor',
   },
   {
-    id: 'researcher',
-    name: 'Researcher',
-    role: 'Scientific Discovery Guide',
-    greeting: 'Namaste! Every great discovery begins with asking why!',
+    id: 'engineer',
+    name: 'Engineer',
+    role: 'Systems & Robotics Architect',
+    greeting: 'Build strong fundamentals in Calculus, Circuits, and Algorithms—one problem at a time!',
     messages: [
+      'Explain Kirchhoff loop signs or derivatives back to Ananya in Teach-Back Mode!',
+      'Use OMR Mock Simulators under Career Paths & CET/JEE tracks to build speed.',
+    ],
+    initialPos: { xPct: 16, yPct: 22 },
+    bubbleColor: 'border-sky-500',
+    artType: 'engineer',
+  },
+  {
+    id: 'scientist',
+    name: 'Space Scientist',
+    role: 'ISRO Space & Lab Innovator',
+    greeting: 'Curiosity turns equations into breakthroughs—keep testing your intuition!',
+    messages: [
+      'Check Mistake Autopsy after physics or chemistry mocks to isolate sign slips.',
+      'Open Practical Labs to link viva questions directly with syllabus concepts.',
+    ],
+    initialPos: { xPct: 34, yPct: 76 },
+    bubbleColor: 'border-indigo-500',
+    artType: 'scientist',
+  },
+  {
+    id: 'advocate',
+    name: 'Advocate',
+    role: 'Constitutional & Legal Counsel',
+    greeting: 'Clear arguments start with crisp reasoning—perfect for Commerce, Arts, and CLAT!',
+    messages: [
+      'Practice articulating Economics, Accountancy, or Civics topics via Teach-Back!',
+      'Review Career Guides to explore Legal, Policy, and Humanities university paths.',
+    ],
+    initialPos: { xPct: 72, yPct: 48 },
+    bubbleColor: 'border-rose-500',
+    artType: 'advocate',
+  },
+  {
+    id: PUC_MASCOT.id,
+    name: PUC_MASCOT.name,
+    role: PUC_MASCOT.role,
+    greeting: PUC_MASCOT.introEn,
+    messages: [
+      PUC_MASCOT.personalityLine,
+      PUC_MASCOT.introKn,
       'Explore Practical Labs and Case Studies to connect theory with real experiments!',
-      'Use 3D Learning Roadmap and PYQs to strengthen your analytical mastery!',
     ],
     initialPos: { xPct: 87, yPct: 66 },
     bubbleColor: 'border-violet-400',
-    artType: 'researcher',
+    artType: PUC_MASCOT.artType,
   },
 ];
 
@@ -134,8 +179,11 @@ export const PucDashboard: React.FC = () => {
     student,
     completedChapterIds,
     passedQuizChapterIds,
+    passedRoadmapKeys,
     studySecondsBySubject,
     weeklyProgress,
+    toggleCompleteChapter,
+    awardBatchQuestionRewards,
     recordStudySession,
     updateStudentPreferences,
     logout,
@@ -151,11 +199,18 @@ export const PucDashboard: React.FC = () => {
   const [activeLevel, setActiveLevel] = useState<RoadmapLevelItem | null>(null);
   const [selectedSubject, setSelectedSubject] = useState<SubjectItem | null>(null);
   const [selectedChapter, setSelectedChapter] = useState<ChapterItem | null>(null);
+  const [chapterInitialTab, setChapterInitialTab] = useState<'lesson' | 'mindmap' | 'flashcards' | 'quiz'>('lesson');
+  const [activeRoadmapKey, setActiveRoadmapKey] = useState<string | undefined>(undefined);
 
   // Global consistent study timer
   const [sessionSeconds, setSessionSeconds] = useState(0);
   const activeSecondsRef = useRef(0);
   const flushedRef = useRef(false);
+  const currentSubjectRef = useRef(`${currentStream} Core`);
+
+  useEffect(() => {
+    currentSubjectRef.current = selectedSubject?.name || `${currentStream} Core`;
+  }, [selectedSubject, currentStream]);
 
   useEffect(() => {
     setSessionSeconds(0);
@@ -172,7 +227,7 @@ export const PucDashboard: React.FC = () => {
     const flush = () => {
       if (!flushedRef.current && activeSecondsRef.current > 0) {
         flushedRef.current = true;
-        recordStudySession(selectedSubject?.name || `${currentStream} Core`, activeSecondsRef.current);
+        recordStudySession(currentSubjectRef.current, activeSecondsRef.current);
       }
     };
     window.addEventListener('beforeunload', flush);
@@ -184,8 +239,9 @@ export const PucDashboard: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Career Guidance filter
+  // Career Guidance filters
   const [careerCat, setCareerCat] = useState<'All' | CareerGuideItem['category']>('All');
+  const [careerStreamFilter, setCareerStreamFilter] = useState<'All Streams' | PucStream>('All Streams');
 
   // CBT Mock Simulator state (filtered strictly by stream + subject!)
   const [mockSubjectFilter, setMockSubjectFilter] = useState<string>('All');
@@ -214,15 +270,19 @@ export const PucDashboard: React.FC = () => {
     [currentStream, scienceCombo]
   );
 
-  // Strict level unlocking
+  // Strict sequential level unlocking across all 10 major vertical levels
   const { completedLevels, unlockedUpTo } = useMemo(() => {
+    const uniqueChapterGateMax = currentStream === 'Science' ? 5 : 3;
     const done: number[] = [];
     let maxUnlocked = 1;
     for (const lvl of roadmapLevels) {
-      const ok = lvl.requiredChapterIds.every(
+      const chaptersDone = lvl.requiredChapterIds.every(
         (id) => completedChapterIds.includes(id) && passedQuizChapterIds.includes(id)
       );
-      if (ok) {
+      const levelKey = `puc-${currentStream}-${lvl.level}`;
+      const milestoneOk =
+        lvl.level <= uniqueChapterGateMax ? chaptersDone : chaptersDone && passedRoadmapKeys.includes(levelKey);
+      if (milestoneOk) {
         done.push(lvl.level);
         if (lvl.level === maxUnlocked && maxUnlocked < roadmapLevels.length) {
           maxUnlocked += 1;
@@ -232,7 +292,7 @@ export const PucDashboard: React.FC = () => {
       }
     }
     return { completedLevels: done, unlockedUpTo: maxUnlocked };
-  }, [roadmapLevels, completedChapterIds, passedQuizChapterIds]);
+  }, [roadmapLevels, completedChapterIds, passedQuizChapterIds, passedRoadmapKeys, currentStream]);
 
   // Stream-specific Entrance Exams
   const streamEntrances = useMemo(() => {
@@ -486,13 +546,24 @@ export const PucDashboard: React.FC = () => {
                 </div>
               </div>
 
-              {/* Same Light-Themed 3D Numbered Roadmap (Zero career names inside roadmap!) */}
+              {/* Vertical Candy Crush-Style Hierarchical 10-Level PUC Roadmap */}
               <Roadmap3D
                 levels={roadmapLevels}
                 unlockedUpTo={unlockedUpTo}
                 completedLevels={completedLevels}
                 mode="career"
                 onSelectLevel={(lvl) => setActiveLevel(lvl)}
+                onSelectSublevel={(lvl: RoadmapLevelItem, sub: SubLevelItem) => {
+                  const subj = streamSubjects.find((s) => s.id === sub.subjectId) || streamSubjects[0];
+                  const chap = subj?.chapters.find((c) => c.id === sub.chapterId) || subj?.chapters[0];
+                  if (subj && chap) {
+                    setActiveRoadmapKey(`puc-${currentStream}-${lvl.level}`);
+                    setChapterInitialTab(sub.mode);
+                    setSelectedSubject(subj);
+                    setSelectedChapter(chap);
+                    setActiveTab('subjects');
+                  }
+                }}
               />
 
               {/* Inside Selected Roadmap Level */}
@@ -523,6 +594,8 @@ export const PucDashboard: React.FC = () => {
                                 </div>
                                 <button
                                   onClick={() => {
+                                    setActiveRoadmapKey(`puc-${currentStream}-${activeLevel.level}`);
+                                    setChapterInitialTab('lesson');
                                     setSelectedSubject(subj);
                                     setSelectedChapter(chap);
                                     setActiveTab('subjects');
@@ -569,6 +642,10 @@ export const PucDashboard: React.FC = () => {
                   );
                 })}
               </div>
+
+              <DailyChallengeWidget category="puc" classLevel={student.classLevel} stream={currentStream} />
+              <VirtualRewardsPanel />
+              <StarLeaderboard levelTitle={`${student.classLevel} • ${currentStream}`} />
             </>
           )}
 
@@ -580,9 +657,11 @@ export const PucDashboard: React.FC = () => {
                   subject={selectedSubject}
                   chapter={selectedChapter}
                   isCompleted={completedChapterIds.includes(selectedChapter.id)}
-                  onToggleComplete={() => {}}
+                  onToggleComplete={() => toggleCompleteChapter(selectedChapter.id)}
                   onBack={() => setSelectedChapter(null)}
                   globalStudyTimeFormatted={globalStudyFormatted}
+                  initialTab={chapterInitialTab}
+                  roadmapLevelKey={activeRoadmapKey}
                 />
               ) : selectedSubject ? (
                 <div className="space-y-5">
@@ -649,6 +728,22 @@ export const PucDashboard: React.FC = () => {
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
+                  {(['All Streams', 'Science', 'Commerce', 'Arts / Humanities'] as const).map((st) => (
+                    <button
+                      key={st}
+                      onClick={() => setCareerStreamFilter(st)}
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-bold border cursor-pointer ${
+                        careerStreamFilter === st
+                          ? 'bg-emerald-600 text-white border-emerald-700'
+                          : 'bg-white border-slate-200 text-slate-700'
+                      }`}
+                    >
+                      {st}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap gap-2">
                   <button
                     onClick={() => setCareerCat('All')}
                     className={`px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer ${
@@ -672,14 +767,45 @@ export const PucDashboard: React.FC = () => {
               </div>
 
               <div className="grid md:grid-cols-2 gap-6">
-                {PUC_CAREERS.filter((c) => careerCat === 'All' || c.category === careerCat).map((career) => (
+                {PUC_CAREERS.filter(
+                  (c) =>
+                    (careerCat === 'All' || c.category === careerCat) &&
+                    (careerStreamFilter === 'All Streams' || c.stream === careerStreamFilter)
+                ).map((career) => (
                   <div key={career.id} className="bg-white rounded-3xl border border-purple-100 p-6 shadow-sm space-y-3">
-                    <span className="px-3 py-1 rounded-full bg-purple-100 text-violet-800 text-[11px] font-bold">
-                      {career.category}
-                    </span>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="px-3 py-1 rounded-full bg-purple-100 text-violet-800 text-[11px] font-bold">
+                        {career.category} {career.stream ? `• ${career.stream}` : ''}
+                      </span>
+                      {career.verifiedPortal && (
+                        <a
+                          href={career.verifiedPortal.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[11px] font-bold text-sky-700 hover:underline inline-flex items-center gap-1"
+                        >
+                          {career.verifiedPortal.label} <ExternalLink className="w-3 h-3" />
+                        </a>
+                      )}
+                    </div>
                     <h3 className="font-display font-extrabold text-lg text-slate-900">{career.title}</h3>
                     <p className="text-xs text-slate-600 leading-relaxed">{career.overview}</p>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs pt-2">
+
+                    {career.pathwaySteps && (
+                      <div className="p-3 rounded-2xl bg-indigo-50/70 border border-indigo-100 space-y-1.5">
+                        <strong className="text-[11px] text-indigo-900 block uppercase">Verified Pathway:</strong>
+                        <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-indigo-800">
+                          {career.pathwaySteps.map((step, i) => (
+                            <React.Fragment key={step}>
+                              <span className="px-2 py-0.5 rounded-lg bg-white border border-indigo-200">{step}</span>
+                              {i < career.pathwaySteps!.length - 1 && <span>→</span>}
+                            </React.Fragment>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs pt-1">
                       <div className="p-3 rounded-xl bg-sky-50/70 border border-sky-100">
                         <strong className="text-slate-900 block">Required Subjects:</strong>
                         <span className="text-slate-600">{career.requiredSubjects}</span>
@@ -877,7 +1003,18 @@ export const PucDashboard: React.FC = () => {
                           </button>
                         ) : !simSubmitted ? (
                           <button
-                            onClick={() => setSimSubmitted(true)}
+                            onClick={() => {
+                              setSimSubmitted(true);
+                              const solvedItems = activeMockQuestions
+                                .filter((q, i) => simAnswers[i] === q.correctIndex)
+                                .map((q) => ({ rewardId: `puc-mock-q-${q.id}`, attemptNumber: 1 }));
+                              if (solvedItems.length > 0) {
+                                awardBatchQuestionRewards(
+                                  solvedItems,
+                                  `${currentStream} Mock Submitted (${solvedItems.length}/${activeMockQuestions.length})`
+                                );
+                              }
+                            }}
                             className="px-6 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer"
                           >
                             Submit Mock Exam

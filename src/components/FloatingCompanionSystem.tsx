@@ -1,15 +1,26 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Volume2, VolumeX, Sparkles, X } from 'lucide-react';
+import { Volume2, VolumeX, Sparkles, X, GraduationCap } from 'lucide-react';
+import { TeachBackModal } from './teachback/TeachBackModal';
 import {
-  DoraemonCutout,
   RabbitCutout,
   SheruBhaiCutout,
-  ShinchanCutout,
-  TomAndJerryCutout,
 } from './kids/PdfCartoonCutouts';
-import { BatmanCutout, IronManCutout, SupermanCutout } from './school/PdfSuperheroCutouts';
-import { PoliceCutout, DoctorCutout, ResearcherCutout } from './puc/PdfPucCutouts';
+import { PoliceCutout, DoctorCutout } from './puc/PdfPucCutouts';
+import {
+  AdvocateCutout,
+  AnanyaCutout,
+  ChintuCutout,
+  EngineerCutout,
+  GajjuCutout,
+  KavyaCutout,
+  MeeraCutout,
+  MithuCutout,
+  RohanCutout,
+  ScientistCutout,
+  TinkuCutout,
+  VikramCutout,
+} from './mascots/OriginalMascotCutouts';
 
 export interface CompanionConfig {
   id: string;
@@ -20,17 +31,30 @@ export interface CompanionConfig {
   initialPos: { xPct: number; yPct: number };
   bubbleColor: string;
   artType:
-    | 'sheru'
-    | 'tom-jerry'
-    | 'rabbit'
-    | 'shinchan'
-    | 'doraemon'
-    | 'batman'
-    | 'superman'
-    | 'ironman'
-    | 'police'
-    | 'doctor'
-    | 'researcher';
+  | 'chintu'
+  | 'vikram'
+  | 'ananya'
+  | 'sheru'
+  | 'rabbit'
+  | 'gajju'
+  | 'mithu'
+  | 'tinku'
+  | 'kavya'
+  | 'rohan'
+  | 'meera'
+  | 'police'
+  | 'doctor'
+  | 'engineer'
+  | 'scientist'
+  | 'advocate'
+  // Legacy aliases retained for backwards compatibility — all map to original SVG mascots
+  | 'tom-jerry'
+  | 'shinchan'
+  | 'doraemon'
+  | 'batman'
+  | 'superman'
+  | 'ironman'
+  | 'researcher';
 }
 
 interface Props {
@@ -48,29 +72,48 @@ const FullBodyCharacterSvg: React.FC<{
   isLaughing: boolean;
   variant?: 'cutout' | 'standard';
 }> = ({ artType, isTalking, isLaughing, variant = 'standard' }) => {
-  if (artType === 'tom-jerry') {
-    return <TomAndJerryCutout isTalking={isTalking} isLaughing={isLaughing} />;
+  if (
+    artType === 'chintu' ||
+    artType === 'tom-jerry' ||
+    artType === 'shinchan' ||
+    artType === 'doraemon'
+  ) {
+    return <ChintuCutout isTalking={isTalking} isLaughing={isLaughing} />;
+  }
+  if (
+    artType === 'vikram' ||
+    artType === 'batman' ||
+    artType === 'superman' ||
+    artType === 'ironman'
+  ) {
+    return <VikramCutout isTalking={isTalking} isLaughing={isLaughing} />;
+  }
+  if (artType === 'ananya' || artType === 'researcher') {
+    return <AnanyaCutout isTalking={isTalking} isLaughing={isLaughing} />;
   }
   if (artType === 'rabbit') {
     return <RabbitCutout isTalking={isTalking} isLaughing={isLaughing} />;
   }
-  if (artType === 'shinchan') {
-    return <ShinchanCutout isTalking={isTalking} isLaughing={isLaughing} />;
-  }
-  if (artType === 'doraemon') {
-    return <DoraemonCutout isTalking={isTalking} isLaughing={isLaughing} />;
-  }
   if (artType === 'sheru' && variant === 'cutout') {
     return <SheruBhaiCutout isTalking={isTalking} isLaughing={isLaughing} />;
   }
-  if (artType === 'batman') {
-    return <BatmanCutout isTalking={isTalking} isLaughing={isLaughing} />;
+  if (artType === 'gajju') {
+    return <GajjuCutout isTalking={isTalking} isLaughing={isLaughing} />;
   }
-  if (artType === 'superman') {
-    return <SupermanCutout isTalking={isTalking} isLaughing={isLaughing} />;
+  if (artType === 'mithu') {
+    return <MithuCutout isTalking={isTalking} isLaughing={isLaughing} />;
   }
-  if (artType === 'ironman') {
-    return <IronManCutout isTalking={isTalking} isLaughing={isLaughing} />;
+  if (artType === 'tinku') {
+    return <TinkuCutout isTalking={isTalking} isLaughing={isLaughing} />;
+  }
+  if (artType === 'kavya') {
+    return <KavyaCutout isTalking={isTalking} isLaughing={isLaughing} />;
+  }
+  if (artType === 'rohan') {
+    return <RohanCutout isTalking={isTalking} isLaughing={isLaughing} />;
+  }
+  if (artType === 'meera') {
+    return <MeeraCutout isTalking={isTalking} isLaughing={isLaughing} />;
   }
   if (artType === 'police') {
     return <PoliceCutout isTalking={isTalking} isLaughing={isLaughing} />;
@@ -78,8 +121,14 @@ const FullBodyCharacterSvg: React.FC<{
   if (artType === 'doctor') {
     return <DoctorCutout isTalking={isTalking} isLaughing={isLaughing} />;
   }
-  if (artType === 'researcher') {
-    return <ResearcherCutout isTalking={isTalking} isLaughing={isLaughing} />;
+  if (artType === 'engineer') {
+    return <EngineerCutout isTalking={isTalking} isLaughing={isLaughing} />;
+  }
+  if (artType === 'scientist') {
+    return <ScientistCutout isTalking={isTalking} isLaughing={isLaughing} />;
+  }
+  if (artType === 'advocate') {
+    return <AdvocateCutout isTalking={isTalking} isLaughing={isLaughing} />;
   }
 
   // Blink animation handled via CSS/Framer scaleY on eyes
@@ -181,6 +230,7 @@ export const FloatingCompanionSystem: React.FC<Props> = ({
   const [muted, setMuted] = useState(false);
   const [laughingId, setLaughingId] = useState<string | null>(null);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [teachBackOpen, setTeachBackOpen] = useState(false);
 
   const dragInfo = useRef<{
     id: string;
@@ -309,9 +359,8 @@ export const FloatingCompanionSystem: React.FC<Props> = ({
                 initial={{ opacity: 0, scale: 0.85, y: 8 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 onPointerDown={(e) => e.stopPropagation()}
-                className={`absolute -top-28 ${
-                  bubbleOnRight ? 'left-0' : 'right-0'
-                } w-60 rounded-2xl bg-white border-2 ${comp.bubbleColor} p-3 shadow-xl text-xs space-y-2 z-50`}
+                className={`absolute -top-28 ${bubbleOnRight ? 'left-0' : 'right-0'
+                  } w-60 rounded-2xl bg-white border-2 ${comp.bubbleColor} p-3 shadow-xl text-xs space-y-2 z-50`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-bold text-slate-900 text-[11px]">
@@ -335,6 +384,16 @@ export const FloatingCompanionSystem: React.FC<Props> = ({
                     <Sparkles className="w-3 h-3" /> {actionLabel}
                   </button>
                 )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveBubbleId(null);
+                    setTeachBackOpen(true);
+                  }}
+                  className="w-full py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 font-bold text-[11px] inline-flex items-center justify-center gap-1 cursor-pointer"
+                >
+                  <GraduationCap className="w-3.5 h-3.5" /> Teach it back
+                </button>
               </motion.div>
             )}
 
@@ -344,19 +403,19 @@ export const FloatingCompanionSystem: React.FC<Props> = ({
                 reducedMotion
                   ? undefined
                   : {
-                      y: [0, idx % 2 === 0 ? -8 : -5, 0, -3, 0],
-                      x: [0, idx % 2 === 0 ? 4 : -4, 0],
-                      rotate: laughingId === comp.id ? [0, -6, 6, -4, 0] : [0, 1.5, -1.5, 0],
-                    }
+                    y: [0, idx % 2 === 0 ? -8 : -5, 0, -3, 0],
+                    x: [0, idx % 2 === 0 ? 4 : -4, 0],
+                    rotate: laughingId === comp.id ? [0, -6, 6, -4, 0] : [0, 1.5, -1.5, 0],
+                  }
               }
               transition={
                 reducedMotion
                   ? undefined
                   : {
-                      duration: 3.6 + idx * 0.4,
-                      repeat: Infinity,
-                      ease: 'easeInOut',
-                    }
+                    duration: 3.6 + idx * 0.4,
+                    repeat: Infinity,
+                    ease: 'easeInOut',
+                  }
               }
               whileHover={{ scale: 1.09 }}
               className="flex flex-col items-center"
@@ -376,6 +435,8 @@ export const FloatingCompanionSystem: React.FC<Props> = ({
           </div>
         );
       })}
+
+      <TeachBackModal open={teachBackOpen} onClose={() => setTeachBackOpen(false)} />
     </div>
   );
 };

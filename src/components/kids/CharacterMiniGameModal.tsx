@@ -8,23 +8,26 @@ import { playErrorTone, playSuccessChime } from '../../utils/soundEffects';
 interface Props {
   mascotId: MascotId;
   onClose: () => void;
-  onWinStars: (stars: number) => void;
+  onWinStars: (attemptNumber: number) => void;
 }
 
-const MEMORY_CARDS = ['🐱', '🐭', '🧀', '🐱', '🐭', '🧀'];
+const MEMORY_CARDS = ['🐘', '🦜', '🐼', '🐘', '🦜', '🐼'];
 
 export const CharacterMiniGameModal: React.FC<Props> = ({ mascotId, onClose, onWinStars }) => {
   const mascot = MASCOTS.find((m) => m.id === mascotId) || MASCOTS[0];
   const [feedback, setFeedback] = useState<{ status: 'correct' | 'wrong'; msg: string; hint?: string } | null>(null);
+  const [attempts, setAttempts] = useState(0);
 
   const [flipped, setFlipped] = useState<number[]>([]);
   const [matched, setMatched] = useState<number[]>([]);
 
   const handleChoice = (isCorrect: boolean, successMsg: string, hint: string) => {
+    const nextTry = attempts + 1;
+    setAttempts(nextTry);
     if (isCorrect) {
       playSuccessChime();
       setFeedback({ status: 'correct', msg: successMsg });
-      onWinStars(5);
+      onWinStars(nextTry);
     } else {
       playErrorTone();
       setFeedback({ status: 'wrong', msg: 'Oops! Try another answer!', hint });
@@ -43,10 +46,11 @@ export const CharacterMiniGameModal: React.FC<Props> = ({ mascotId, onClose, onW
         setMatched(newMatched);
         setFlipped([]);
         if (newMatched.length === MEMORY_CARDS.length) {
-          setFeedback({ status: 'correct', msg: 'Woohoo! Tom and jerry matched all pairs! +5 Stars!' });
-          onWinStars(5);
+          setFeedback({ status: 'correct', msg: 'Woohoo! Gajju matched all animal pairs!' });
+          onWinStars(1);
         }
       } else {
+        setAttempts((c) => c + 1);
         playErrorTone();
         setTimeout(() => setFlipped([]), 650);
       }
@@ -108,11 +112,11 @@ export const CharacterMiniGameModal: React.FC<Props> = ({ mascotId, onClose, onW
           </div>
         )}
 
-        {/* Doraemon: Science Gadget Puzzle */}
-        {mascotId === 'doraemon' && (
+        {/* Chintu: Science Magnet Puzzle */}
+        {mascotId === 'chintu' && (
           <div className="space-y-3">
             <p className="font-playful font-bold text-base text-slate-800">
-              Doraemon’s 4D Gadget Quiz: Which object will a magnet attract?
+              Chintu’s Banyan Grove Quiz: Which object will a magnet attract?
             </p>
             <div className="grid grid-cols-3 gap-3">
               {[
@@ -125,7 +129,7 @@ export const CharacterMiniGameModal: React.FC<Props> = ({ mascotId, onClose, onW
                   onClick={() =>
                     handleChoice(
                       o.ok,
-                      'Gadget Power! Magnets attract iron and steel!',
+                      'Acorn Awesome! Magnets attract iron and steel!',
                       'Look for something made of metal (iron)!'
                     )
                   }
@@ -139,11 +143,11 @@ export const CharacterMiniGameModal: React.FC<Props> = ({ mascotId, onClose, onW
           </div>
         )}
 
-        {/* Tom and jerry: Memory Match */}
-        {mascotId === 'tom-jerry' && (
+        {/* Gajju: Animal Memory Match */}
+        {mascotId === 'gajju' && (
           <div className="space-y-3">
             <p className="font-playful font-bold text-base text-slate-800">
-              Flip two cards to match Tom, Jerry, and Yummy Cheese!
+              Flip two cards with Gajju to match all jungle friends!
             </p>
             <div className="grid grid-cols-3 gap-3">
               {MEMORY_CARDS.map((emoji, idx) => {
@@ -168,28 +172,59 @@ export const CharacterMiniGameModal: React.FC<Props> = ({ mascotId, onClose, onW
           </div>
         )}
 
-        {/* Shinchan: Fun Math & Word Game */}
-        {mascotId === 'shinchan' && (
+        {/* Mithu: Fun Math & Fruit Riddle */}
+        {mascotId === 'mithu' && (
           <div className="space-y-3">
             <p className="font-playful font-bold text-base text-slate-800">
-              Shinchan’s Math Riddle: I have 7 chocolates and eat 2. How many are left?
+              Mithu’s Fruit Riddle: I picked 7 guavas and ate 2. How many are left?
             </p>
             <div className="grid grid-cols-3 gap-3">
               {[
-                { label: '5 Chocolates', emoji: '🍫', ok: true },
-                { label: '9 Chocolates', emoji: '🍬', ok: false },
-                { label: '3 Chocolates', emoji: '🍪', ok: false },
+                { label: '5 Guavas', emoji: '🍐', ok: true },
+                { label: '9 Guavas', emoji: '🥭', ok: false },
+                { label: '3 Guavas', emoji: '🍎', ok: false },
               ].map((o) => (
                 <button
                   key={o.label}
                   onClick={() =>
                     handleChoice(
                       o.ok,
-                      'Hehe! 7 minus 2 equals 5 yummy chocolates!',
+                      'Squawk-tastic! 7 minus 2 equals 5 fresh guavas!',
                       'Start at 7 fingers and fold down 2 fingers!'
                     )
                   }
-                  className="p-4 rounded-2xl bg-rose-50 border-2 border-rose-200 hover:border-rose-400 text-center cursor-pointer"
+                  className="p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-200 hover:border-emerald-400 text-center cursor-pointer"
+                >
+                  <div className="text-4xl mb-1">{o.emoji}</div>
+                  <div className="font-playful font-bold text-xs">{o.label}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Tinku: Bamboo Shapes Puzzle */}
+        {mascotId === 'tinku' && (
+          <div className="space-y-3">
+            <p className="font-playful font-bold text-base text-slate-800">
+              Tinku’s Shape Spotter: Which shape has 3 corners and 3 sides?
+            </p>
+            <div className="grid grid-cols-3 gap-3">
+              {[
+                { label: 'Triangle', emoji: '🔺', ok: true },
+                { label: 'Circle', emoji: '🔵', ok: false },
+                { label: 'Square', emoji: '🟦', ok: false },
+              ].map((o) => (
+                <button
+                  key={o.label}
+                  onClick={() =>
+                    handleChoice(
+                      o.ok,
+                      'Bamboo High-Five! A Triangle always has 3 sides!',
+                      'Tri means three—count the 3 sharp corners!'
+                    )
+                  }
+                  className="p-4 rounded-2xl bg-teal-50 border-2 border-teal-200 hover:border-teal-400 text-center cursor-pointer"
                 >
                   <div className="text-4xl mb-1">{o.emoji}</div>
                   <div className="font-playful font-bold text-xs">{o.label}</div>
@@ -241,7 +276,7 @@ export const CharacterMiniGameModal: React.FC<Props> = ({ mascotId, onClose, onW
 
         <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs text-slate-500">
           <span className="inline-flex items-center gap-1 font-bold text-amber-700">
-            <Star className="w-4 h-4 fill-amber-400 text-amber-500" /> Win +5 Bonus Stars!
+            <Star className="w-4 h-4 fill-amber-400 text-amber-500" /> Win +10 Points &amp; Attempt Stars!
           </span>
           <button
             type="button"

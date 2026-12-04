@@ -8,6 +8,9 @@ import {
   RoadmapLevelItem,
   SubjectItem,
 } from '../types';
+import { getStageMascot } from '../config/mascots';
+
+const SCHOOL_MASCOT_NAME = getStageMascot('school').name;
 
 export const SCHOOL_SUBJECTS: SubjectItem[] = [
   {
@@ -90,8 +93,10 @@ export const SCHOOL_SUBJECTS: SubjectItem[] = [
           'Additive Inverse of a/b is -a/b; Multiplicative Inverse is b/a',
         ],
         flashcards: [
-          { front: 'What is the multiplicative identity for rational numbers?', back: '1 (Multiplying any rational number by 1 gives the same number).' },
-          { front: 'Why is division by 0 undefined?', back: 'Because no number multiplied by 0 can produce a non-zero numerator.' },
+          { front: 'What is the multiplicative identity for rational numbers?', back: '1 (Multiplying any rational number by 1 gives the same number).', hint: 'Multiply by what keeps p/q unchanged?', tag: 'Identity' },
+          { front: 'Why is division by 0 undefined?', back: 'Because no number multiplied by 0 can produce a non-zero numerator.', hint: 'Check a/0 = k => a = 0 × k.', tag: 'Core Rule' },
+          { front: 'What is the additive inverse of a/b?', back: '-a/b, because a/b + (-a/b) = 0.', hint: 'Flip the sign, keep numerator & denominator.', tag: 'Inverses' },
+          { front: 'How many rational numbers exist between two distinct rationals?', back: 'Infinitely many rational numbers (Density property).', hint: 'Try midpoint (a+b)/2 repeatedly.', tag: 'Number Line' },
         ],
         quiz: [
           {
@@ -170,8 +175,10 @@ export const SCHOOL_SUBJECTS: SubjectItem[] = [
           'Always verify solution by substituting back into LHS and RHS',
         ],
         flashcards: [
-          { front: 'Degree of a linear equation?', back: 'Always 1 (highest power of the variable is 1).' },
-          { front: 'What happens when + moves across the = sign?', back: 'It becomes - (and multiplication becomes division).' },
+          { front: 'Degree of a linear equation?', back: 'Always 1 (highest power of the variable is 1).', hint: 'No x² or x³ terms!', tag: 'Definition' },
+          { front: 'What happens when + moves across the = sign?', back: 'It becomes - (and multiplication becomes division).', hint: 'Inverse operation keeps LHS = RHS.', tag: 'Transposition' },
+          { front: 'Solve quickly: (ax + b)/(cx + d) = m/n uses which method?', back: 'Cross multiplication: n(ax + b) = m(cx + d).', hint: 'Multiply diagonally across =.', tag: 'Formula' },
+          { front: 'How do you verify a solved root x₀?', back: 'Substitute x₀ back into both LHS and RHS to verify LHS = RHS.', hint: 'Plug the answer into the original equation.', tag: 'Verification' },
         ],
         quiz: [
           {
@@ -220,7 +227,12 @@ export const SCHOOL_SUBJECTS: SubjectItem[] = [
           'Sum of all exterior angles = 360°',
           'Each interior angle of regular polygon = [(n - 2) × 180°] / n',
         ],
-        flashcards: [{ front: 'Sum of interior angles of a pentagon?', back: '(5 - 2) × 180° = 540°.' }],
+        flashcards: [
+          { front: 'Sum of interior angles of a pentagon?', back: '(5 - 2) × 180° = 540°.', hint: 'Use (n − 2) × 180° with n = 5.', tag: 'Polygon Sum' },
+          { front: 'Sum of all exterior angles of ANY convex polygon?', back: 'Always 360° regardless of the number of sides.', hint: 'A complete turn around the polygon!', tag: 'Exterior Angle' },
+          { front: 'Why is a Square both a Rectangle and a Rhombus?', back: 'It has four 90° right angles (rectangle) AND four equal sides with perpendicular diagonals (rhombus).', hint: 'Check both sides and angles.', tag: 'Quadrilateral Hierarchy' },
+          { front: 'How many sides if each exterior angle is 45°?', back: '360° / 45° = 8 sides (Regular Octagon).', hint: 'Divide 360° by each exterior angle.', tag: 'Formula' },
+        ],
         quiz: [
           {
             question: 'Each exterior angle of a regular hexagon measures:',
@@ -303,8 +315,10 @@ export const SCHOOL_SUBJECTS: SubjectItem[] = [
           'Smaller contact area creates higher pressure for the same force',
         ],
         flashcards: [
-          { front: 'Why do school bags have wide straps?', back: 'To increase contact area and reduce pressure on the shoulders.' },
-          { front: 'Give 2 non-contact forces.', back: 'Gravitational force and Magnetic / Electrostatic force.' },
+          { front: 'Why do school bags have wide straps?', back: 'To increase contact area and reduce pressure on the shoulders.', hint: 'P = F / A (larger A gives smaller P).', tag: 'Application' },
+          { front: 'Give 2 non-contact forces.', back: 'Gravitational force and Magnetic / Electrostatic force.', hint: 'Forces acting at a distance without touching.', tag: 'Forces' },
+          { front: 'State SI unit of Force and Pressure.', back: 'Force: Newton (N); Pressure: Pascal (Pa = N/m²).', hint: 'Named after Isaac Newton and Blaise Pascal.', tag: 'SI Units' },
+          { front: 'How does liquid pressure change with depth?', back: 'Liquid pressure increases linearly with depth from the free surface.', hint: 'Water spurts farthest from the bottom hole of a bottle.', tag: 'Fluid Pressure' },
         ],
         quiz: [
           {
@@ -362,7 +376,12 @@ export const SCHOOL_SUBJECTS: SubjectItem[] = [
           'Metal Oxide + Water → Base (turns red litmus blue)',
           'Reactivity Series: K > Na > Ca > Mg > Al > Zn > Fe > Cu > Ag',
         ],
-        flashcards: [{ front: 'Which non-metal conducts electricity?', back: 'Graphite (an allotrope of Carbon).' }],
+        flashcards: [
+          { front: 'Which non-metal conducts electricity?', back: 'Graphite (an allotrope of Carbon).', hint: 'Found inside pencil lead!', tag: 'Exception' },
+          { front: 'Which metal is liquid at room temperature?', back: 'Mercury (used in thermometers).', hint: 'Symbol Hg.', tag: 'Physical Property' },
+          { front: 'Which gas burns with a pop sound when metal reacts with HCl?', back: 'Hydrogen gas (H₂).', hint: 'Zn + 2HCl → ZnCl₂ + ?', tag: 'Acid Reaction' },
+          { front: 'Why are Sodium and Potassium stored under kerosene?', back: 'They react vigorously with atmospheric oxygen and moisture.', hint: 'Top of the reactivity series!', tag: 'Reactivity' },
+        ],
         quiz: [
           {
             question: 'Which gas is evolved when Zinc reacts with dilute Hydrochloric acid?',
@@ -414,7 +433,12 @@ export const SCHOOL_SUBJECTS: SubjectItem[] = [
           'Chloroplast: Site of photosynthesis in plant cells',
           'Rhizobium bacteria fix atmospheric nitrogen in leguminous roots',
         ],
-        flashcards: [{ front: 'Which organelle controls all cell activities?', back: 'The Nucleus (contains DNA/chromosomes).' }],
+        flashcards: [
+          { front: 'Which organelle controls all cell activities?', back: 'The Nucleus (contains DNA/chromosomes).', hint: 'Think of the command centre of the cell.', tag: 'Organelles' },
+          { front: 'Why are Mitochondria called the powerhouse of the cell?', back: 'They perform cellular respiration to generate ATP energy.', hint: 'Produces energy molecules!', tag: 'Respiration' },
+          { front: 'Two structures unique to plant cells vs animal cells?', back: 'Cellulose Cell Wall and Plastids (Chloroplasts).', hint: 'Gives rigid shape and green pigment.', tag: 'Plant Cell' },
+          { front: 'Role of Rhizobium bacteria in root nodules?', back: 'Biological nitrogen fixation converting N₂ into usable nitrates.', hint: 'Symbiotic partner of leguminous plants.', tag: 'Microbes' },
+        ],
         quiz: [
           {
             question: 'Which structure is present in plant cells but absent in animal cells?',
@@ -471,7 +495,12 @@ export const SCHOOL_SUBJECTS: SubjectItem[] = [
           '3 Organs of Government: Legislature, Executive, Judiciary',
           'Right to Constitutional Remedies (Article 32): Heart & Soul of Constitution',
         ],
-        flashcards: [{ front: 'Who was the Chairman of the Drafting Committee?', back: 'Dr. B.R. Ambedkar.' }],
+        flashcards: [
+          { front: 'Who was the Chairman of the Drafting Committee?', back: 'Dr. B.R. Ambedkar.', hint: 'Chief architect of the Constitution.', tag: 'History' },
+          { front: 'When was the Indian Constitution adopted vs enforced?', back: 'Adopted on 26 Nov 1949; came into effect on 26 Jan 1950 (Republic Day).', hint: 'Two distinct milestone dates!', tag: 'Dates' },
+          { front: 'What are the 3 organs of Government under Separation of Powers?', back: 'Legislature (makes laws), Executive (implements laws), Judiciary (interprets laws).', hint: 'Balances democracy against misuse of power.', tag: 'Structure' },
+          { front: 'Which Article guarantees Right to Constitutional Remedies?', back: 'Article 32 (called Heart and Soul of the Constitution).', hint: 'Lets citizens approach the Supreme Court.', tag: 'Rights' },
+        ],
         quiz: [
           {
             question: 'Which Fundamental Right prohibits human trafficking and child labour?',
@@ -504,7 +533,12 @@ export const SCHOOL_SUBJECTS: SubjectItem[] = [
           'Contour ploughing & Terrace farming prevent soil erosion on slopes',
           'Only ~2.7% of Earth’s water is fresh water',
         ],
-        flashcards: [{ front: 'What is Sustainable Development?', back: 'Carefully utilizing resources so present needs are met without compromising future generations.' }],
+        flashcards: [
+          { front: 'What is Sustainable Development?', back: 'Carefully utilizing resources so present needs are met without compromising future generations.', hint: 'Balance present use and future needs.', tag: 'Core Concept' },
+          { front: 'Best soil conservation method on steep mountain slopes?', back: 'Terrace farming (flat steps cut into slopes slow runoff).', hint: 'Step-like fields on hills.', tag: 'Soil' },
+          { front: 'What percentage of Earth’s water is fresh water?', back: 'About 2.7% (most of which is locked in ice sheets and glaciers).', hint: 'Less than 3%!', tag: 'Water' },
+          { front: 'What are Shelter Belts?', back: 'Rows of trees planted in dry/coastal zones to slow wind speed and prevent soil erosion.', hint: 'Living tree windbreaks.', tag: 'Conservation' },
+        ],
         quiz: [
           {
             question: 'Which method is best suited to prevent soil erosion on steep mountain slopes?',
@@ -544,7 +578,12 @@ export const SCHOOL_SUBJECTS: SubjectItem[] = [
           ],
         },
         keyFormulaOrConcept: ['Active: Subject + V2 + Object → Passive: Object + was/were + V3 + by Subject'],
-        flashcards: [{ front: 'Convert to Passive: "Riya wrote a letter."', back: '"A letter was written by Riya."' }],
+        flashcards: [
+          { front: 'Convert to Passive: "Riya wrote a letter."', back: '"A letter was written by Riya."', hint: 'Use past form of "be" + V3.', tag: 'Voice' },
+          { front: 'Passive voice formula for Simple Present?', back: 'Object + is / am / are + V3 (past participle) + by Subject.', hint: 'Match present tense helper verb.', tag: 'Formula' },
+          { front: 'What changes when converting Direct to Indirect Speech?', back: 'Quotation marks removed, reporting tense backshifted (present → past), and time/pronouns adjusted.', hint: 'Tomorrow becomes "the next day".', tag: 'Reported Speech' },
+          { front: 'Passive form of "Someone stole my pen"?', back: '"My pen was stolen." (vague agent "someone" can be omitted).', hint: 'Simple past + omit unknown agent.', tag: 'Grammar Rule' },
+        ],
         quiz: [
           {
             question: 'Identify the passive form of "The scientist discovered a cure."',
@@ -592,7 +631,12 @@ export const SCHOOL_SUBJECTS: SubjectItem[] = [
           'ಸ್ವರ ಸಂಧಿಗಳು: ಲೋಪಸಂಧಿ, ಆಗಮಸಂಧಿ (ಯಕಾರಾಗಮ, ವಕಾರಾಗಮ)',
           'ವ್ಯಂಜನ ಸಂಧಿ: ಆದೇಶಸಂಧಿ (ಕ ತ ಪ -> ಗ ದ ಬ)',
         ],
-        flashcards: [{ front: 'ಮಳೆ + ಕಾಲ = ಮಳೆಗಾಲ — ಯಾವ ಸಂಧಿ?', back: 'ಆದೇಶ ಸಂಧಿ (ಕ ಕಾರಕ್ಕೆ ಗ ಕಾರ ಆದೇಶವಾಗಿದೆ).' }],
+        flashcards: [
+          { front: 'ಮಳೆ + ಕಾಲ = ಮಳೆಗಾಲ — ಯಾವ ಸಂಧಿ?', back: 'ಆದೇಶ ಸಂಧಿ (ಕ ಕಾರಕ್ಕೆ ಗ ಕಾರ ಆದೇಶವಾಗಿದೆ).', hint: 'ಕ, ತ, ಪ ಗೆ ಗ, ದ, ಬ ಆದೇಶ.', tag: 'ವ್ಯಾಕರಣ' },
+          { front: 'ಲೋಪಸಂಧಿ ಎಂದರೇನು?', back: 'ಸ್ವರದ ಮುಂದೆ ಸ್ವರ ಬಂದು ಪೂರ್ವಪದದ ಅಂತ್ಯ ಸ್ವರವು ಲೋಪವಾದರೆ ಲೋಪಸಂಧಿ.', hint: 'ಉದಾ: ಮಾತು + ಇಲ್ಲ = ಮಾತಿಲ್ಲ.', tag: 'ಸ್ವರ ಸಂಧಿ' },
+          { front: '"ಹೊಸಗನ್ನಡ" ಪದವು ಯಾವ ಸಮಾಸ?', back: 'ಕರ್ಮಧಾರಯ ಸಮಾಸ (ಹೊಸದು + ಕನ್ನಡ — ವಿಶೇಷಣ ಪೂರ್ವಪದ).', hint: 'ವಿಶೇಷಣ ಮತ್ತು ನಾಮಪದ ಸೇರಿವೆ.', tag: 'ಸಮಾಸ' },
+          { front: '"ಮುಕ್ಕಣ್ಣ" ಯಾವ ಸಮಾಸಕ್ಕೆ ಉದಾಹರಣೆ?', back: 'ಬಹುವ್ರೀಹಿ ಸಮಾಸ (ಮೂರು ಕಣ್ಣು ಉಳ್ಳವನು = ಶಿವ).', hint: 'ಮೂರನೆಯ ಅರ್ಥ ಪ್ರಧಾನವಾಗಿದೆ.', tag: 'ಸಮಾಸ' },
+        ],
         quiz: [
           {
             question: '"ಹೊಸಗನ್ನಡ" ಪದವು ಯಾವ ಸಮಾಸಕ್ಕೆ ಉದಾಹರಣೆಯಾಗಿದೆ?',
@@ -632,7 +676,12 @@ export const SCHOOL_SUBJECTS: SubjectItem[] = [
           ],
         },
         keyFormulaOrConcept: ['उपसर्ग: शब्द के आरंभ में जुड़ने वाले शब्दांश', 'प्रत्यय: शब्द के अंत में जुड़ने वाले शब्दांश'],
-        flashcards: [{ front: '"नीलकमल" में कौन-सा समास है?', back: 'कर्मधारय समास (नीला है जो कमल)।' }],
+        flashcards: [
+          { front: '"नीलकमल" में कौन-सा समास है?', back: 'कर्मधारय समास (नीला है जो कमल)।', hint: 'विशेषण-विशेष्य संबंध देखें।', tag: 'समास' },
+          { front: '"प्रतिदिन" किस समास का उदाहरण है?', back: 'अव्ययीभाव समास (प्रथम पद "प्रति" अव्यय है)।', hint: 'पहला शब्द अव्यय होता है।', tag: 'समास' },
+          { front: 'उपसर्ग और प्रत्यय में मुख्य अंतर?', back: 'उपसर्ग शब्द के आरंभ में जुड़ते हैं, जबकि प्रत्यय शब्द के अंत में जुड़ते हैं।', hint: 'आगे vs पीछे जुड़ने वाले शब्दांश।', tag: 'शब्द रचना' },
+          { front: '"चौराहा" में कौन-सा समास है?', back: 'द्विगु समास (पहला पद संख्यावाचक "चार" है)।', hint: 'संख्यावाची विशेषण पहचानें।', tag: 'समास' },
+        ],
         quiz: [
           {
             question: '"प्रतिदिन" शब्द में कौन-सा समास है?',
@@ -649,53 +698,153 @@ export const SCHOOL_SUBJECTS: SubjectItem[] = [
 export const SCHOOL_ROADMAP_LEVELS: RoadmapLevelItem[] = [
   {
     level: 1,
-    title: 'Iron Logic Core',
-    subtitle: 'Master Rational Numbers & Force/Pressure foundations',
-    heroName: 'Iron Tech Hero',
-    heroTagline: 'Precision Systems',
-    subjectIds: ['school-math', 'school-science'],
-    requiredChapterIds: ['math-1', 'sci-1'],
+    title: 'Rational Numbers & Number Sense',
+    subtitle: 'Level 1 • Closure, Commutativity & Identities',
+    heroName: SCHOOL_MASCOT_NAME,
+    heroTagline: 'Logic Foundations',
+    subjectIds: ['school-math'],
+    requiredChapterIds: ['math-1'],
+    sublevels: [
+      { id: 's1-1', code: '1.1', title: 'Number Laws Briefing', mode: 'lesson', subjectId: 'school-math', chapterId: 'math-1' },
+      { id: 's1-2', code: '1.2', title: '3D Mind Map & Cards', mode: 'mindmap', subjectId: 'school-math', chapterId: 'math-1' },
+      { id: 's1-3', code: '1.3', title: 'Rational Numbers Quiz', mode: 'quiz', subjectId: 'school-math', chapterId: 'math-1' },
+    ],
     accentColor: 'from-blue-600 to-cyan-500',
   },
   {
     level: 2,
-    title: 'Agile Science Reactor',
-    subtitle: 'Conquer Linear Equations & Chemical Reactions',
-    heroName: 'Spider Agile Hero',
-    heroTagline: 'Fast Reflex Lab',
-    subjectIds: ['school-math', 'school-science'],
-    requiredChapterIds: ['math-2', 'sci-2'],
-    accentColor: 'from-rose-600 to-indigo-600',
+    title: 'Force, Motion & Pressure Lab',
+    subtitle: 'Level 2 • Contact vs Non-Contact Forces & P = F/A',
+    heroName: SCHOOL_MASCOT_NAME,
+    heroTagline: 'Physics Core',
+    subjectIds: ['school-science'],
+    requiredChapterIds: ['sci-1'],
+    sublevels: [
+      { id: 's2-1', code: '2.1', title: 'Force & Pressure Study', mode: 'lesson', subjectId: 'school-science', chapterId: 'sci-1' },
+      { id: 's2-2', code: '2.2', title: 'Flashcard Rapid Drill', mode: 'flashcards', subjectId: 'school-science', chapterId: 'sci-1' },
+      { id: 's2-3', code: '2.3', title: 'Physics Topic Quiz', mode: 'quiz', subjectId: 'school-science', chapterId: 'sci-1' },
+    ],
+    accentColor: 'from-sky-500 to-indigo-600',
   },
   {
     level: 3,
-    title: 'Detective Civic & Bio Mission',
-    subtitle: 'Cell Biology, Constitution & Resource Conservation',
-    heroName: 'Shadow Detective Hero',
-    heroTagline: 'Analytical Mind',
-    subjectIds: ['school-science', 'school-social'],
-    requiredChapterIds: ['sci-3', 'soc-1'],
-    accentColor: 'from-slate-700 to-amber-600',
+    title: 'Linear Equations Reactor',
+    subtitle: 'Level 3 • Transposition, Cross-Multiplication & Algebra',
+    heroName: SCHOOL_MASCOT_NAME,
+    heroTagline: 'Algebra Engine',
+    subjectIds: ['school-math'],
+    requiredChapterIds: ['math-2'],
+    sublevels: [
+      { id: 's3-1', code: '3.1', title: 'Balancing Equations', mode: 'lesson', subjectId: 'school-math', chapterId: 'math-2' },
+      { id: 's3-2', code: '3.2', title: 'Algebra 3D Mind Map', mode: 'mindmap', subjectId: 'school-math', chapterId: 'math-2' },
+      { id: 's3-3', code: '3.3', title: 'Linear Solver Quiz', mode: 'quiz', subjectId: 'school-math', chapterId: 'math-2' },
+    ],
+    accentColor: 'from-rose-600 to-indigo-600',
   },
   {
     level: 4,
-    title: 'Sky Mastery Languages',
-    subtitle: 'English Voice, Kannada & Hindi Grammar Mastery',
-    heroName: 'Sky Guardian Hero',
-    heroTagline: 'Apex Scholar',
-    subjectIds: ['school-english', 'school-kannada', 'school-hindi'],
-    requiredChapterIds: ['eng-1', 'kan-1'],
-    accentColor: 'from-indigo-600 to-emerald-500',
+    title: 'Chemical Reactions & Metals',
+    subtitle: 'Level 4 • Reactivity Series & Acid Displacement',
+    heroName: SCHOOL_MASCOT_NAME,
+    heroTagline: 'Chemistry Lab',
+    subjectIds: ['school-science'],
+    requiredChapterIds: ['sci-2'],
+    sublevels: [
+      { id: 's4-1', code: '4.1', title: 'Metals & Non-Metals', mode: 'lesson', subjectId: 'school-science', chapterId: 'sci-2' },
+      { id: 's4-2', code: '4.2', title: 'Reaction Mind Map', mode: 'mindmap', subjectId: 'school-science', chapterId: 'sci-2' },
+      { id: 's4-3', code: '4.3', title: 'Chemistry Boss Quiz', mode: 'quiz', subjectId: 'school-science', chapterId: 'sci-2' },
+    ],
+    accentColor: 'from-emerald-500 to-teal-600',
   },
   {
     level: 5,
-    title: 'Grand STEM & Geometry Arena',
-    subtitle: 'Quadrilaterals, Geography Resources & Hindi Grammar',
-    heroName: 'United Squad',
+    title: 'Polygons & Geometry Arena',
+    subtitle: 'Level 5 • Interior Sums, Parallelograms & Rhombus',
+    heroName: SCHOOL_MASCOT_NAME,
+    heroTagline: 'Spatial Logic',
+    subjectIds: ['school-math'],
+    requiredChapterIds: ['math-3'],
+    sublevels: [
+      { id: 's5-1', code: '5.1', title: 'Polygon Angle Laws', mode: 'lesson', subjectId: 'school-math', chapterId: 'math-3' },
+      { id: 's5-2', code: '5.2', title: 'Geometry Flashcards', mode: 'flashcards', subjectId: 'school-math', chapterId: 'math-3' },
+      { id: 's5-3', code: '5.3', title: 'Quadrilaterals Quiz', mode: 'quiz', subjectId: 'school-math', chapterId: 'math-3' },
+    ],
+    accentColor: 'from-indigo-500 to-cyan-500',
+  },
+  {
+    level: 6,
+    title: 'Cell Biology & Microorganisms',
+    subtitle: 'Level 6 • Organelles, Plant vs Animal Cells & Microbes',
+    heroName: SCHOOL_MASCOT_NAME,
+    heroTagline: 'Bio Explorer',
+    subjectIds: ['school-science'],
+    requiredChapterIds: ['sci-3'],
+    sublevels: [
+      { id: 's6-1', code: '6.1', title: 'Cell Structure Notes', mode: 'lesson', subjectId: 'school-science', chapterId: 'sci-3' },
+      { id: 's6-2', code: '6.2', title: 'Organelles Mind Map', mode: 'mindmap', subjectId: 'school-science', chapterId: 'sci-3' },
+      { id: 's6-3', code: '6.3', title: 'Biology Check Quiz', mode: 'quiz', subjectId: 'school-science', chapterId: 'sci-3' },
+    ],
+    accentColor: 'from-green-500 to-emerald-600',
+  },
+  {
+    level: 7,
+    title: 'Indian Constitution & Rights',
+    subtitle: 'Level 7 • Federalism, Secularism & 6 Fundamental Rights',
+    heroName: SCHOOL_MASCOT_NAME,
+    heroTagline: 'Civic Guardian',
+    subjectIds: ['school-social'],
+    requiredChapterIds: ['soc-1'],
+    sublevels: [
+      { id: 's7-1', code: '7.1', title: 'Constitution Briefing', mode: 'lesson', subjectId: 'school-social', chapterId: 'soc-1' },
+      { id: 's7-2', code: '7.2', title: 'Rights Flashcards', mode: 'flashcards', subjectId: 'school-social', chapterId: 'soc-1' },
+      { id: 's7-3', code: '7.3', title: 'Civics Checkpoint', mode: 'quiz', subjectId: 'school-social', chapterId: 'soc-1' },
+    ],
+    accentColor: 'from-amber-500 to-orange-600',
+  },
+  {
+    level: 8,
+    title: 'Earth Resources & Conservation',
+    subtitle: 'Level 8 • Soil Conservation, Fresh Water & Sustainability',
+    heroName: SCHOOL_MASCOT_NAME,
+    heroTagline: 'Eco Protector',
+    subjectIds: ['school-social'],
+    requiredChapterIds: ['soc-2'],
+    sublevels: [
+      { id: 's8-1', code: '8.1', title: 'Conservation Study', mode: 'lesson', subjectId: 'school-social', chapterId: 'soc-2' },
+      { id: 's8-2', code: '8.2', title: 'Geography Mind Map', mode: 'mindmap', subjectId: 'school-social', chapterId: 'soc-2' },
+      { id: 's8-3', code: '8.3', title: 'Resources Quiz', mode: 'quiz', subjectId: 'school-social', chapterId: 'soc-2' },
+    ],
+    accentColor: 'from-teal-500 to-sky-600',
+  },
+  {
+    level: 9,
+    title: 'English Voice & Grammar Mastery',
+    subtitle: 'Level 9 • Active/Passive Voice & Direct/Indirect Speech',
+    heroName: SCHOOL_MASCOT_NAME,
+    heroTagline: 'Communication Pro',
+    subjectIds: ['school-english'],
+    requiredChapterIds: ['eng-1'],
+    sublevels: [
+      { id: 's9-1', code: '9.1', title: 'Grammar Rules Guide', mode: 'lesson', subjectId: 'school-english', chapterId: 'eng-1' },
+      { id: 's9-2', code: '9.2', title: 'Sentence Flashcards', mode: 'flashcards', subjectId: 'school-english', chapterId: 'eng-1' },
+      { id: 's9-3', code: '9.3', title: 'English Grammar Quiz', mode: 'quiz', subjectId: 'school-english', chapterId: 'eng-1' },
+    ],
+    accentColor: 'from-violet-500 to-purple-600',
+  },
+  {
+    level: 10,
+    title: 'Kannada & Hindi Summit',
+    subtitle: 'Level 10 • ಸಂಧಿ-ಸಮಾಸ & हिंदी समास Final Hero Summit',
+    heroName: 'All Heroes',
     heroTagline: 'Mastery Summit',
-    subjectIds: ['school-math', 'school-social', 'school-hindi'],
-    requiredChapterIds: ['math-3', 'soc-2', 'hin-1'],
-    accentColor: 'from-sky-500 to-violet-500',
+    subjectIds: ['school-kannada', 'school-hindi'],
+    requiredChapterIds: ['kan-1', 'hin-1'],
+    sublevels: [
+      { id: 's10-1', code: '10.1', title: 'ಕನ್ನಡ ಸಂಧಿ-ಸಮಾಸ', mode: 'lesson', subjectId: 'school-kannada', chapterId: 'kan-1' },
+      { id: 's10-2', code: '10.2', title: 'हिंदी समास अभ्यास', mode: 'flashcards', subjectId: 'school-hindi', chapterId: 'hin-1' },
+      { id: 's10-3', code: '10.3', title: 'Final Language Quiz', mode: 'quiz', subjectId: 'school-kannada', chapterId: 'kan-1' },
+    ],
+    accentColor: 'from-amber-400 to-rose-500',
   },
 ];
 
@@ -705,69 +854,69 @@ export const REGIONAL_LANGUAGES_DATA: {
   availableCount: number;
   resources: { title: string; type: string; status: 'Available' | 'Requires Content Sync' }[];
 }[] = [
-  {
-    name: 'English',
-    native: 'English',
-    availableCount: 12,
-    resources: [
-      { title: 'Active & Passive Voice + Direct Speech Notes', type: 'Chapter & Quiz', status: 'Available' },
-      { title: 'All STEM & Humanities Modules (English Medium)', type: 'Full Syllabus', status: 'Available' },
-    ],
-  },
-  {
-    name: 'Kannada',
-    native: 'ಕನ್ನಡ',
-    availableCount: 5,
-    resources: [
-      { title: 'ಕನ್ನಡ ವ್ಯಾಕರಣ — ಸಂಧಿ ಮತ್ತು ಸಮಾಸ (Sandhi & Samasa)', type: 'Grammar & Quiz', status: 'Available' },
-      { title: 'KSEAB State Board Kannada Model Blueprint', type: 'Exam Guide', status: 'Available' },
-    ],
-  },
-  {
-    name: 'Hindi',
-    native: 'हिन्दी',
-    availableCount: 4,
-    resources: [
-      { title: 'हिंदी व्याकरण — समास, उपसर्ग एवं प्रत्यय', type: 'Grammar & Quiz', status: 'Available' },
-      { title: 'NCERT Sparsh & Kritika Summary Pack', type: 'Study Notes', status: 'Available' },
-    ],
-  },
-  {
-    name: 'Telugu',
-    native: 'తెలుగు',
-    availableCount: 1,
-    resources: [
-      { title: 'తెలుగు వ్యాಕರಣం — సంధులు, సమాసాలు (Starter Overview)', type: 'Starter Guide', status: 'Available' },
-      { title: 'Full State Textbook Video Pack', type: 'Video Pack', status: 'Requires Content Sync' },
-    ],
-  },
-  {
-    name: 'Tamil',
-    native: 'தமிழ்',
-    availableCount: 1,
-    resources: [
-      { title: 'தமிழ் இலக்கணம் — எழுத்து, சொல் (Starter Overview)', type: 'Starter Guide', status: 'Available' },
-      { title: 'Full Samacheer Kalvi Chapter Library', type: 'Chapter Pack', status: 'Requires Content Sync' },
-    ],
-  },
-  {
-    name: 'Malayalam',
-    native: 'മലയാളം',
-    availableCount: 1,
-    resources: [
-      { title: 'മലയാളം വ്യാകരണം — സന്ധി, സമാസം (Starter Overview)', type: 'Starter Guide', status: 'Available' },
-      { title: 'SCERT Kerala Full Bilingual Notes', type: 'Chapter Pack', status: 'Requires Content Sync' },
-    ],
-  },
-  {
-    name: 'Other Regional Languages',
-    native: 'Sanskrit / Marathi / Urdu',
-    availableCount: 0,
-    resources: [
-      { title: 'Additional Regional Language Packs', type: 'External Curriculum', status: 'Requires Content Sync' },
-    ],
-  },
-];
+    {
+      name: 'English',
+      native: 'English',
+      availableCount: 12,
+      resources: [
+        { title: 'Active & Passive Voice + Direct Speech Notes', type: 'Chapter & Quiz', status: 'Available' },
+        { title: 'All STEM & Humanities Modules (English Medium)', type: 'Full Syllabus', status: 'Available' },
+      ],
+    },
+    {
+      name: 'Kannada',
+      native: 'ಕನ್ನಡ',
+      availableCount: 5,
+      resources: [
+        { title: 'ಕನ್ನಡ ವ್ಯಾಕರಣ — ಸಂಧಿ ಮತ್ತು ಸಮಾಸ (Sandhi & Samasa)', type: 'Grammar & Quiz', status: 'Available' },
+        { title: 'KSEAB State Board Kannada Model Blueprint', type: 'Exam Guide', status: 'Available' },
+      ],
+    },
+    {
+      name: 'Hindi',
+      native: 'हिन्दी',
+      availableCount: 4,
+      resources: [
+        { title: 'हिंदी व्याकरण — समास, उपसर्ग एवं प्रत्यय', type: 'Grammar & Quiz', status: 'Available' },
+        { title: 'NCERT Sparsh & Kritika Summary Pack', type: 'Study Notes', status: 'Available' },
+      ],
+    },
+    {
+      name: 'Telugu',
+      native: 'తెలుగు',
+      availableCount: 1,
+      resources: [
+        { title: 'తెలుగు వ్యాಕರಣం — సంధులు, సమాసాలు (Starter Overview)', type: 'Starter Guide', status: 'Available' },
+        { title: 'Full State Textbook Video Pack', type: 'Video Pack', status: 'Requires Content Sync' },
+      ],
+    },
+    {
+      name: 'Tamil',
+      native: 'தமிழ்',
+      availableCount: 1,
+      resources: [
+        { title: 'தமிழ் இலக்கணம் — எழுத்து, சொல் (Starter Overview)', type: 'Starter Guide', status: 'Available' },
+        { title: 'Full Samacheer Kalvi Chapter Library', type: 'Chapter Pack', status: 'Requires Content Sync' },
+      ],
+    },
+    {
+      name: 'Malayalam',
+      native: 'മലയാളം',
+      availableCount: 1,
+      resources: [
+        { title: 'മലയാളം വ്യാകരണം — സന്ധി, സമാസം (Starter Overview)', type: 'Starter Guide', status: 'Available' },
+        { title: 'SCERT Kerala Full Bilingual Notes', type: 'Chapter Pack', status: 'Requires Content Sync' },
+      ],
+    },
+    {
+      name: 'Other Regional Languages',
+      native: 'Sanskrit / Marathi / Urdu',
+      availableCount: 0,
+      resources: [
+        { title: 'Additional Regional Language Packs', type: 'External Curriculum', status: 'Requires Content Sync' },
+      ],
+    },
+  ];
 
 export const CLASS10_PYQS: PreviousYearPaper[] = [
   {
@@ -875,8 +1024,10 @@ export const PUC_SUBJECTS: SubjectItem[] = [
           'Field due to infinite line charge: E = λ / (2πε₀r)',
         ],
         flashcards: [
-          { front: 'SI unit of Electric Flux?', back: 'N·m²/C or V·m.' },
-          { front: 'Torque on electric dipole in uniform E-field?', back: 'τ = pE sinθ (Vector: p × E).' },
+          { front: 'SI unit of Electric Flux?', back: 'N·m²/C or V·m.', hint: 'Electric field × Area.', tag: 'Units' },
+          { front: 'Torque on electric dipole in uniform E-field?', back: 'τ = pE sinθ (Vector: p × E).', hint: 'Cross product of dipole moment and field.', tag: 'Formula' },
+          { front: 'Electric field inside a uniformly charged spherical shell?', back: 'Zero, since enclosed charge q_inside = 0 by Gauss’s Law.', hint: 'Apply ∮ E·dA = q_in / ε₀ inside radius r < R.', tag: 'Gauss Law' },
+          { front: 'Electric field near an infinite charged plane sheet?', back: 'E = σ / (2ε₀), independent of distance.', hint: 'Surface charge density divided by 2ε₀.', tag: 'Formula' },
         ],
         quiz: [
           {
@@ -907,7 +1058,12 @@ export const PUC_SUBJECTS: SubjectItem[] = [
           ],
         },
         keyFormulaOrConcept: ['I = n e A v_d', 'Balanced Wheatstone Bridge: R₁/R₂ = R₃/R₄', 'Terminal Voltage V = E - I·r'],
-        flashcards: [{ front: 'What does Kirchhoff’s Second Law conserve?', back: 'Conservation of Energy (ΣΔV = 0 around a closed loop).' }],
+        flashcards: [
+          { front: 'What does Kirchhoff’s Second Law conserve?', back: 'Conservation of Energy (ΣΔV = 0 around a closed loop).', hint: 'Voltage drop = work per unit charge.', tag: 'Laws' },
+          { front: 'What does Kirchhoff’s First (Junction) Law conserve?', back: 'Conservation of Electric Charge (ΣI_in = ΣI_out).', hint: 'No charge piles up at a node.', tag: 'Laws' },
+          { front: 'Relation between current I and drift velocity v_d?', back: 'I = n · e · A · v_d.', hint: 'n = carrier density, e = electron charge, A = area.', tag: 'Formula' },
+          { front: 'Condition for a balanced Wheatstone Bridge?', back: 'R₁ / R₂ = R₃ / R₄ (zero current through galvanometer).', hint: 'Ratio of adjacent arms equals opposite ratio.', tag: 'Circuits' },
+        ],
         quiz: [
           {
             question: 'If a wire is stretched to double its length, its resistance becomes:',
@@ -948,7 +1104,12 @@ export const PUC_SUBJECTS: SubjectItem[] = [
           ],
         },
         keyFormulaOrConcept: ['ΔT_b = i · K_b · m', 'Osmotic Pressure π = i · C · R · T', 'Raoult’s Law: P_total = P₁°x₁ + P₂°x₂'],
-        flashcards: [{ front: 'Which concentration term is temperature independent?', back: 'Molality (m) and Mole Fraction (x), as they use mass rather than volume.' }],
+        flashcards: [
+          { front: 'Which concentration term is temperature independent?', back: 'Molality (m) and Mole Fraction (x), as they use mass rather than volume.', hint: 'Mass does not expand with heat!', tag: 'Solutions' },
+          { front: 'Equation for Elevation in Boiling Point?', back: 'ΔT_b = i · K_b · m (where i is Van’t Hoff factor).', hint: 'Proportional to molality m.', tag: 'Colligative' },
+          { front: 'Why do aquatic species prefer cold water over warm water?', back: 'By Henry’s Law, solubility of O₂ gas decreases as temperature increases.', hint: 'Higher temperature lowers K_H solubility.', tag: 'Henry Law' },
+          { front: 'Condition for isotonic solutions?', back: 'Equal osmotic pressure (π₁ = π₂) and same molar concentration at equal T.', hint: 'No net osmosis across semipermeable membrane.', tag: 'Osmosis' },
+        ],
         quiz: [
           {
             question: 'What is the Van’t Hoff factor (i) for completely dissociated K₂SO₄?',
@@ -989,7 +1150,12 @@ export const PUC_SUBJECTS: SubjectItem[] = [
           ],
         },
         keyFormulaOrConcept: ['d/dx (sin⁻¹x) = 1 / √(1 - x²)', 'Maxima condition: f\'(c) = 0 and f\'\'(c) < 0'],
-        flashcards: [{ front: 'Derivative of e^(ax) with respect to x?', back: 'a · e^(ax).' }],
+        flashcards: [
+          { front: 'Derivative of e^(ax) with respect to x?', back: 'a · e^(ax).', hint: 'Apply Chain Rule to exponent ax.', tag: 'Calculus' },
+          { front: 'Necessary condition for continuity of f(x) at x = c?', back: 'Left Hand Limit = Right Hand Limit = f(c).', hint: 'Limits must match value at point c.', tag: 'Continuity' },
+          { front: 'Second Derivative Test condition for Local Maximum?', back: 'f\'(c) = 0 and f\'\'(c) < 0.', hint: 'Concave downward curve!', tag: 'Extrema' },
+          { front: 'Derivative of tan⁻¹(x) with respect to x?', back: '1 / (1 + x²).', hint: 'Always positive across all real x.', tag: 'Inverse Trig' },
+        ],
         quiz: [
           {
             question: 'What is d/dx (log_e(sin x))?',
@@ -1030,7 +1196,12 @@ export const PUC_SUBJECTS: SubjectItem[] = [
           ],
         },
         keyFormulaOrConcept: ['Chargaff’s Rule: A = T and G = C', 'Central Dogma: DNA → mRNA → Protein'],
-        flashcards: [{ front: 'Which codon acts as both start codon and codes for Methionine?', back: 'AUG.' }],
+        flashcards: [
+          { front: 'Which codon acts as both start codon and codes for Methionine?', back: 'AUG.', hint: 'Starts translation on mRNA.', tag: 'Genetic Code' },
+          { front: 'What are the 3 Stop (nonsense) codons?', back: 'UAA, UAG, and UGA.', hint: 'Terminate polypeptide synthesis.', tag: 'Translation' },
+          { front: 'Direction of new DNA strand synthesis by DNA Polymerase?', back: 'Strictly 5\' → 3\' direction.', hint: 'Template is read 3\' → 5\'.', tag: 'Replication' },
+          { front: 'Who proved semi-conservative DNA replication in E. coli?', back: 'Matthew Meselson and Franklin Stahl (1958, ¹⁵N isotope).', hint: 'Hybrid density band in CsCl gradient.', tag: 'Experiment' },
+        ],
         quiz: [
           {
             question: 'Okazaki fragments are synthesized on which strand?',
@@ -1071,7 +1242,12 @@ export const PUC_SUBJECTS: SubjectItem[] = [
           ],
         },
         keyFormulaOrConcept: ['Stack: LIFO (Push/Pop at Top)', 'Queue: FIFO (Enqueue at Rear, Dequeue at Front)'],
-        flashcards: [{ front: 'Which SQL clause filters grouped aggregate rows?', back: 'HAVING clause.' }],
+        flashcards: [
+          { front: 'Which SQL clause filters grouped aggregate rows?', back: 'HAVING clause.', hint: 'WHERE filters rows; HAVING filters groups.', tag: 'SQL' },
+          { front: 'Core ordering principle of Stack vs Queue?', back: 'Stack = LIFO (Last-In First-Out); Queue = FIFO (First-In First-Out).', hint: 'Think plates stack vs ticket line.', tag: 'Data Structures' },
+          { front: 'Time complexity of Push/Pop on an array Stack?', back: 'O(1) constant time.', hint: 'Only increments/decrements TOP index.', tag: 'Complexity' },
+          { front: 'What happens if you POP an empty stack?', back: 'Stack Underflow error.', hint: 'Opposite of Overflow.', tag: 'Edge Case' },
+        ],
         quiz: [
           {
             question: 'Which data structure is used internally to manage function calls and recursion?',
@@ -1114,7 +1290,12 @@ export const PUC_SUBJECTS: SubjectItem[] = [
           ],
         },
         keyFormulaOrConcept: ['Sacrificing Ratio = Old Share - New Share', 'Super Profit = Average Profit - Normal Profit'],
-        flashcards: [{ front: 'Interest on Capital when Partnership Deed is silent?', back: 'No interest on capital is allowed.' }],
+        flashcards: [
+          { front: 'Interest on Capital when Partnership Deed is silent?', back: 'No interest on capital is allowed.', hint: 'Only partner loan earns 6% p.a.', tag: 'Partnership Rules' },
+          { front: 'Profit-sharing ratio when Partnership Deed is absent?', back: 'Equal share (1:1 among all partners) regardless of capital contributed.', hint: 'Equal distribution rule.', tag: 'Act 1932' },
+          { front: 'Formula for Super Profit?', back: 'Super Profit = Average Actual Profit − Normal Profit.', hint: 'Normal Profit = Capital Employed × NRR%.', tag: 'Goodwill' },
+          { front: 'Formula for Sacrificing Ratio?', back: 'Sacrificing Ratio = Old Profit Share − New Profit Share.', hint: 'Used to distribute premium for goodwill.', tag: 'Admission' },
+        ],
         quiz: [
           {
             question: 'When the Partnership Deed is silent, interest on a partner’s loan is paid at:',
@@ -1155,7 +1336,12 @@ export const PUC_SUBJECTS: SubjectItem[] = [
           ],
         },
         keyFormulaOrConcept: ['Esprit de Corps: Promoting team spirit & harmony', 'Scalar Chain & Gang Plank for emergency communication'],
-        flashcards: [{ front: 'Who is known as the Father of Scientific Management?', back: 'F.W. Taylor.' }],
+        flashcards: [
+          { front: 'Who is known as the Father of Scientific Management?', back: 'F.W. Taylor.', hint: 'Introduced Time & Motion studies.', tag: 'Management' },
+          { front: 'How many administrative principles did Henri Fayol propose?', back: '14 Principles (including Unity of Command, Scalar Chain, Equity, Esprit de Corps).', hint: 'Two digits starting with 1.', tag: 'Fayol' },
+          { front: 'Difference between Unity of Command and Unity of Direction?', back: 'Unity of Command = one boss per employee; Unity of Direction = one head & one plan per group activity.', hint: 'Person vs Organizational Unit.', tag: 'Distinction' },
+          { front: 'What is a Gang Plank in Scalar Chain?', back: 'A direct emergency horizontal communication bridge between two employees at the same level.', hint: 'Avoids red-tape delay in emergencies.', tag: 'Communication' },
+        ],
         quiz: [
           {
             question: 'Which principle states an employee should receive orders from only one boss?',
@@ -1196,7 +1382,12 @@ export const PUC_SUBJECTS: SubjectItem[] = [
           ],
         },
         keyFormulaOrConcept: ['GNP = GDP + NFIA', 'NNP = GNP - Depreciation', 'Factor Cost = Market Price - Net Indirect Taxes'],
-        flashcards: [{ front: 'What is the difference between Gross and Net?', back: 'Depreciation (Consumption of Fixed Capital).' }],
+        flashcards: [
+          { front: 'What is the difference between Gross and Net?', back: 'Depreciation (Consumption of Fixed Capital).', hint: 'Net = Gross − Depreciation.', tag: 'Aggregates' },
+          { front: 'What converts Domestic Product to National Product?', back: 'Net Factor Income from Abroad (NFIA).', hint: 'GNP = GDP + NFIA.', tag: 'Macro Formula' },
+          { front: 'Which aggregate is officially called National Income?', back: 'NNP at Factor Cost (NNP_FC).', hint: 'Net + National + Factor Cost.', tag: 'Core Term' },
+          { front: 'What are the 3 methods to compute National Income?', back: 'Value Added (Product) Method, Income Method, and Expenditure Method.', hint: 'All three must yield the same NNP_FC.', tag: 'Measurement' },
+        ],
         quiz: [
           {
             question: 'Which aggregate is known as National Income?',
@@ -1239,7 +1430,12 @@ export const PUC_SUBJECTS: SubjectItem[] = [
           ],
         },
         keyFormulaOrConcept: ['Amuktamalyada written in Telugu by Krishnadevaraya', 'Foreign travellers: Abdur Razzaq, Domingo Paes'],
-        flashcards: [{ front: 'Who wrote "Amuktamalyada"?', back: 'Emperor Krishnadevaraya.' }],
+        flashcards: [
+          { front: 'Who wrote "Amuktamalyada"?', back: 'Emperor Krishnadevaraya.', hint: 'Tuluva dynasty ruler in Telugu literature.', tag: 'Literature' },
+          { front: 'In which year & by whom was the Vijayanagara Empire founded?', back: '1336 CE by Harihara I and Bukka Raya I (Sangama dynasty).', hint: '14th century along the Tungabhadra river.', tag: 'Chronology' },
+          { front: 'What was the Nayankara system?', back: 'Military chiefs (Amara-nayakas) governed provinces, collected revenue, and maintained armed contingents.', hint: 'Backbone of imperial defense.', tag: 'Administration' },
+          { front: 'Name two famous foreign travellers who visited Vijayanagara.', back: 'Abdur Razzaq (Persia) and Domingo Paes / Fernao Nuniz (Portugal).', hint: 'Left vivid city & trade accounts.', tag: 'Sources' },
+        ],
         quiz: [
           {
             question: 'Vijayanagara Empire was established on the banks of which river?',
@@ -1280,7 +1476,12 @@ export const PUC_SUBJECTS: SubjectItem[] = [
           ],
         },
         keyFormulaOrConcept: ['1953: Fazl Ali Commission', '1956: Creation of 14 States and 6 Union Territories'],
-        flashcards: [{ front: 'Who unified 565 princely states?', back: 'Sardar Vallabhbhai Patel.' }],
+        flashcards: [
+          { front: 'Who unified 565 princely states?', back: 'Sardar Vallabhbhai Patel.', hint: 'Known as the Iron Man of India.', tag: 'Integration' },
+          { front: 'What legal document finalized accession to India?', back: 'The Instrument of Accession.', hint: 'Signed by rulers joining the Union.', tag: 'Constitution' },
+          { front: 'Which Commission recommended linguistic state reorganisation in 1953?', back: 'The States Reorganisation Commission chaired by Fazl Ali.', hint: 'Followed Potti Sriramulu’s movement.', tag: 'Reorganisation' },
+          { front: 'How many States & UTs were created by the 1956 Act?', back: '14 States and 6 Union Territories.', hint: 'Passed in November 1956.', tag: 'Facts' },
+        ],
         quiz: [
           {
             question: 'In which year was the States Reorganisation Act passed?',
@@ -1321,7 +1522,12 @@ export const PUC_SUBJECTS: SubjectItem[] = [
           ],
         },
         keyFormulaOrConcept: ['M.N. Srinivas: Sanskritisation & Westernisation', 'Demographic Dividend: Working-age population (15–64)'],
-        flashcards: [{ front: 'Who coined the term "Sanskritisation"?', back: 'Prof. M.N. Srinivas.' }],
+        flashcards: [
+          { front: 'Who coined the term "Sanskritisation"?', back: 'Prof. M.N. Srinivas.', hint: 'Renowned Indian sociologist from Mysuru.', tag: 'Sociology' },
+          { front: 'What is a Demographic Dividend?', back: 'Economic growth boost when working-age share (15–64) exceeds dependent age groups.', hint: 'Requires education & health investment.', tag: 'Demography' },
+          { front: 'Difference between Sanskritisation and Westernisation?', back: 'Sanskritisation is upward cultural mobility within caste norms; Westernisation reflects modern institutions/values.', hint: 'Internal vs modern colonial/global impact.', tag: 'Social Change' },
+          { front: 'What did Srinivas mean by "Dominant Caste"?', back: 'A numerically strong caste holding substantial arable land and local political influence.', hint: 'Observed in Rampura village study.', tag: 'Society' },
+        ],
         quiz: [
           {
             question: 'Demographic dividend refers to economic growth potential arising from:',
@@ -1350,6 +1556,7 @@ export function getPucRoadmapLevels(stream: PucStream, combo?: PucScienceCombo):
   if (stream === 'Science') {
     const fourthSubject = combo === 'PCMC' ? 'puc-cs' : 'puc-biology';
     const fourthChap = combo === 'PCMC' ? 'puc-cs-1' : 'puc-bio-1';
+    const fourthTitle = combo === 'PCMC' ? 'Data Structures & SQL' : 'Molecular Inheritance & DNA';
     return [
       {
         level: 1,
@@ -1359,106 +1566,208 @@ export function getPucRoadmapLevels(stream: PucStream, combo?: PucScienceCombo):
         heroTagline: 'Unit 1',
         subjectIds: ['puc-physics'],
         requiredChapterIds: ['puc-phy-1'],
+        sublevels: [
+          { id: 'p-s1-1', code: '1.1', title: 'Coulomb & Gauss Notes', mode: 'lesson', subjectId: 'puc-physics', chapterId: 'puc-phy-1' },
+          { id: 'p-s1-2', code: '1.2', title: 'Electrostatics 3D Map', mode: 'mindmap', subjectId: 'puc-physics', chapterId: 'puc-phy-1' },
+          { id: 'p-s1-3', code: '1.3', title: 'Physics Flux Quiz', mode: 'quiz', subjectId: 'puc-physics', chapterId: 'puc-phy-1' },
+        ],
         accentColor: 'from-sky-500 to-indigo-500',
       },
       {
         level: 2,
         title: 'Level 2',
-        subtitle: 'Physics: Current Electricity & Calculus',
+        subtitle: 'Physics: Current Electricity & Kirchhoff Networks',
         heroName: 'Level 2',
         heroTagline: 'Unit 2',
-        subjectIds: ['puc-physics', 'puc-math'],
-        requiredChapterIds: ['puc-phy-2', 'puc-math-1'],
-        accentColor: 'from-indigo-500 to-violet-500',
+        subjectIds: ['puc-physics'],
+        requiredChapterIds: ['puc-phy-2'],
+        sublevels: [
+          { id: 'p-s2-1', code: '2.1', title: 'Drift Velocity & Bridge', mode: 'lesson', subjectId: 'puc-physics', chapterId: 'puc-phy-2' },
+          { id: 'p-s2-2', code: '2.2', title: 'Network Flashcards', mode: 'flashcards', subjectId: 'puc-physics', chapterId: 'puc-phy-2' },
+          { id: 'p-s2-3', code: '2.3', title: 'Circuits Assessment', mode: 'quiz', subjectId: 'puc-physics', chapterId: 'puc-phy-2' },
+        ],
+        accentColor: 'from-indigo-500 to-blue-600',
       },
       {
         level: 3,
         title: 'Level 3',
-        subtitle: combo === 'PCMC' ? 'Chemistry Solutions & SQL / Stacks' : 'Chemistry Solutions & Molecular Genetics',
+        subtitle: 'Chemistry: Solutions & Raoult’s Law',
         heroName: 'Level 3',
         heroTagline: 'Unit 3',
-        subjectIds: [fourthSubject, 'puc-chemistry'],
-        requiredChapterIds: [fourthChap, 'puc-chem-1'],
-        accentColor: 'from-emerald-500 to-teal-500',
+        subjectIds: ['puc-chemistry'],
+        requiredChapterIds: ['puc-chem-1'],
+        sublevels: [
+          { id: 'p-s3-1', code: '3.1', title: 'Concentration & Laws', mode: 'lesson', subjectId: 'puc-chemistry', chapterId: 'puc-chem-1' },
+          { id: 'p-s3-2', code: '3.2', title: 'Solutions 3D Mind Map', mode: 'mindmap', subjectId: 'puc-chemistry', chapterId: 'puc-chem-1' },
+          { id: 'p-s3-3', code: '3.3', title: 'Chemistry Topic Quiz', mode: 'quiz', subjectId: 'puc-chemistry', chapterId: 'puc-chem-1' },
+        ],
+        accentColor: 'from-teal-500 to-emerald-600',
       },
       {
         level: 4,
         title: 'Level 4',
-        subtitle: 'Full Science Revision & Mock Readiness',
+        subtitle: 'Mathematics: Continuity & Differentiability',
         heroName: 'Level 4',
         heroTagline: 'Unit 4',
-        subjectIds: ['puc-physics', 'puc-chemistry', 'puc-math', fourthSubject],
-        requiredChapterIds: ['puc-phy-1', 'puc-chem-1', 'puc-math-1', fourthChap],
-        accentColor: 'from-amber-500 to-emerald-500',
-      },
-    ];
-  }
-  if (stream === 'Commerce') {
-    return [
-      {
-        level: 1,
-        title: 'Level 1',
-        subtitle: 'Accountancy: Partnership Firms & Goodwill',
-        heroName: 'Level 1',
-        heroTagline: 'Unit 1',
-        subjectIds: ['puc-accountancy'],
-        requiredChapterIds: ['puc-acc-1'],
-        accentColor: 'from-emerald-500 to-teal-500',
+        subjectIds: ['puc-math'],
+        requiredChapterIds: ['puc-math-1'],
+        sublevels: [
+          { id: 'p-s4-1', code: '4.1', title: 'Limits & Chain Rule', mode: 'lesson', subjectId: 'puc-math', chapterId: 'puc-math-1' },
+          { id: 'p-s4-2', code: '4.2', title: 'Calculus Flashcards', mode: 'flashcards', subjectId: 'puc-math', chapterId: 'puc-math-1' },
+          { id: 'p-s4-3', code: '4.3', title: 'Calculus Concept Quiz', mode: 'quiz', subjectId: 'puc-math', chapterId: 'puc-math-1' },
+        ],
+        accentColor: 'from-violet-500 to-purple-600',
       },
       {
-        level: 2,
-        title: 'Level 2',
-        subtitle: 'Business Studies: Principles of Management',
-        heroName: 'Level 2',
-        heroTagline: 'Unit 2',
-        subjectIds: ['puc-bst'],
-        requiredChapterIds: ['puc-bst-1'],
+        level: 5,
+        title: 'Level 5',
+        subtitle: `${combo === 'PCMC' ? 'Computer Science' : 'Biology'}: ${fourthTitle}`,
+        heroName: 'Level 5',
+        heroTagline: 'Unit 5',
+        subjectIds: [fourthSubject],
+        requiredChapterIds: [fourthChap],
+        sublevels: [
+          { id: 'p-s5-1', code: '5.1', title: 'Core Concept Study', mode: 'lesson', subjectId: fourthSubject, chapterId: fourthChap },
+          { id: 'p-s5-2', code: '5.2', title: 'Visual 3D Mind Map', mode: 'mindmap', subjectId: fourthSubject, chapterId: fourthChap },
+          { id: 'p-s5-3', code: '5.3', title: 'Track Mastery Quiz', mode: 'quiz', subjectId: fourthSubject, chapterId: fourthChap },
+        ],
+        accentColor: 'from-rose-500 to-pink-600',
+      },
+      {
+        level: 6,
+        title: 'Level 6',
+        subtitle: 'Physics Dual-Unit Numerical Derivation Drill',
+        heroName: 'Level 6',
+        heroTagline: 'Unit 6',
+        subjectIds: ['puc-physics'],
+        requiredChapterIds: ['puc-phy-1', 'puc-phy-2'],
+        sublevels: [
+          { id: 'p-s6-1', code: '6.1', title: 'Gauss Dipole Review', mode: 'flashcards', subjectId: 'puc-physics', chapterId: 'puc-phy-1' },
+          { id: 'p-s6-2', code: '6.2', title: 'Bridge Numericals', mode: 'lesson', subjectId: 'puc-physics', chapterId: 'puc-phy-2' },
+          { id: 'p-s6-3', code: '6.3', title: 'Physics Dual Checkpoint', mode: 'quiz', subjectId: 'puc-physics', chapterId: 'puc-phy-2' },
+        ],
+        accentColor: 'from-blue-500 to-cyan-500',
+      },
+      {
+        level: 7,
+        title: 'Level 7',
+        subtitle: 'Physical Chemistry & Calculus Cross-Link',
+        heroName: 'Level 7',
+        heroTagline: 'Unit 7',
+        subjectIds: ['puc-chemistry', 'puc-math'],
+        requiredChapterIds: ['puc-chem-1', 'puc-math-1'],
+        sublevels: [
+          { id: 'p-s7-1', code: '7.1', title: 'Van’t Hoff Deep Dive', mode: 'flashcards', subjectId: 'puc-chemistry', chapterId: 'puc-chem-1' },
+          { id: 'p-s7-2', code: '7.2', title: 'Maxima & Minima Map', mode: 'mindmap', subjectId: 'puc-math', chapterId: 'puc-math-1' },
+          { id: 'p-s7-3', code: '7.3', title: 'STEM Check Gate', mode: 'quiz', subjectId: 'puc-chem-1' === 'puc-chem-1' ? 'puc-chemistry' : 'puc-math', chapterId: 'puc-chem-1' },
+        ],
+        accentColor: 'from-emerald-500 to-indigo-500',
+      },
+      {
+        level: 8,
+        title: 'Level 8',
+        subtitle: 'Board Blueprint: 3-Mark & 5-Mark Derivations',
+        heroName: 'Level 8',
+        heroTagline: 'Unit 8',
+        subjectIds: ['puc-physics', fourthSubject],
+        requiredChapterIds: ['puc-phy-1', fourthChap],
+        sublevels: [
+          { id: 'p-s8-1', code: '8.1', title: 'Axial Field Proofs', mode: 'lesson', subjectId: 'puc-physics', chapterId: 'puc-phy-1' },
+          { id: 'p-s8-2', code: '8.2', title: 'Track Cards Deck', mode: 'flashcards', subjectId: fourthSubject, chapterId: fourthChap },
+          { id: 'p-s8-3', code: '8.3', title: 'Unit 8 Assessment', mode: 'quiz', subjectId: fourthSubject, chapterId: fourthChap },
+        ],
         accentColor: 'from-amber-500 to-orange-500',
       },
       {
-        level: 3,
-        title: 'Level 3',
-        subtitle: 'Economics: National Income Accounting',
-        heroName: 'Level 3',
-        heroTagline: 'Unit 3',
-        subjectIds: ['puc-economics'],
-        requiredChapterIds: ['puc-eco-1'],
-        accentColor: 'from-sky-500 to-indigo-500',
+        level: 9,
+        title: 'Level 9',
+        subtitle: 'Entrance Accelerator: Speed & Accuracy Review',
+        heroName: 'Level 9',
+        heroTagline: 'Unit 9',
+        subjectIds: ['puc-math', 'puc-chemistry'],
+        requiredChapterIds: ['puc-math-1', 'puc-chem-1'],
+        sublevels: [
+          { id: 'p-s9-1', code: '9.1', title: 'Derivative Formula Deck', mode: 'flashcards', subjectId: 'puc-math', chapterId: 'puc-math-1' },
+          { id: 'p-s9-2', code: '9.2', title: 'Colligative Revision', mode: 'lesson', subjectId: 'puc-chemistry', chapterId: 'puc-chem-1' },
+          { id: 'p-s9-3', code: '9.3', title: 'Entrance Readiness Quiz', mode: 'quiz', subjectId: 'puc-math', chapterId: 'puc-math-1' },
+        ],
+        accentColor: 'from-purple-500 to-pink-500',
+      },
+      {
+        level: 10,
+        title: 'Level 10',
+        subtitle: 'Grand PUC Science Summit: All Core Units',
+        heroName: 'Level 10',
+        heroTagline: 'Summit',
+        subjectIds: ['puc-physics', 'puc-chemistry', 'puc-math', fourthSubject],
+        requiredChapterIds: ['puc-phy-1', 'puc-phy-2', 'puc-chem-1', 'puc-math-1', fourthChap],
+        sublevels: [
+          { id: 'p-s10-1', code: '10.1', title: 'All-Formula 3D Recap', mode: 'mindmap', subjectId: 'puc-physics', chapterId: 'puc-phy-2' },
+          { id: 'p-s10-2', code: '10.2', title: 'Rapid Flashcard Sweep', mode: 'flashcards', subjectId: 'puc-math', chapterId: 'puc-math-1' },
+          { id: 'p-s10-3', code: '10.3', title: 'Final Science Summit', mode: 'quiz', subjectId: 'puc-physics', chapterId: 'puc-phy-1' },
+        ],
+        accentColor: 'from-amber-400 to-emerald-500',
       },
     ];
   }
-  return [
-    {
-      level: 1,
-      title: 'Level 1',
-      subtitle: 'History: Vijayanagara Empire & Hampi',
-      heroName: 'Level 1',
-      heroTagline: 'Unit 1',
-      subjectIds: ['puc-history'],
-      requiredChapterIds: ['puc-his-1'],
-      accentColor: 'from-amber-500 to-rose-500',
-    },
-    {
-      level: 2,
-      title: 'Level 2',
-      subtitle: 'Political Science: Challenges of Nation Building',
-      heroName: 'Level 2',
-      heroTagline: 'Unit 2',
-      subjectIds: ['puc-polsci'],
-      requiredChapterIds: ['puc-pol-1'],
-      accentColor: 'from-indigo-500 to-sky-500',
-    },
-    {
-      level: 3,
-      title: 'Level 3',
-      subtitle: 'Sociology & Economics: Social Change',
-      heroName: 'Level 3',
-      heroTagline: 'Unit 3',
-      subjectIds: ['puc-sociology'],
-      requiredChapterIds: ['puc-soc-1'],
-      accentColor: 'from-violet-500 to-purple-500',
-    },
+
+  if (stream === 'Commerce') {
+    const commerceStages: { title: string; sub: string; sid: string; cid: string; color: string }[] = [
+      { title: 'Partnership Deed & Capital Foundations', sub: 'Accountancy: Act 1932 & Appropriation Basics', sid: 'puc-accountancy', cid: 'puc-acc-1', color: 'from-emerald-500 to-teal-500' },
+      { title: 'Fayol’s 14 Management Principles', sub: 'Business Studies: Authority, Command & Unity', sid: 'puc-bst', cid: 'puc-bst-1', color: 'from-amber-500 to-orange-500' },
+      { title: 'Macroeconomics & GDP Aggregates', sub: 'Economics: Domestic vs National Income', sid: 'puc-economics', cid: 'puc-eco-1', color: 'from-sky-500 to-indigo-500' },
+      { title: 'Goodwill Valuation & Super Profit', sub: 'Accountancy: Average, Super & Capitalised Profit', sid: 'puc-accountancy', cid: 'puc-acc-1', color: 'from-teal-500 to-emerald-600' },
+      { title: 'Taylor’s Scientific Management', sub: 'Business Studies: Time, Motion & Fatigue Studies', sid: 'puc-bst', cid: 'puc-bst-1', color: 'from-orange-500 to-rose-500' },
+      { title: 'Value Added & Income Methods', sub: 'Economics: Avoiding Double Counting & NNP_FC', sid: 'puc-economics', cid: 'puc-eco-1', color: 'from-indigo-500 to-blue-600' },
+      { title: 'Sacrificing & Gaining Ratios', sub: 'Accountancy: Admission & Revaluation Adjustments', sid: 'puc-accountancy', cid: 'puc-acc-1', color: 'from-emerald-600 to-cyan-500' },
+      { title: 'Scalar Chain & Organization Synergy', sub: 'Business Studies: Case Scenarios & Esprit de Corps', sid: 'puc-bst', cid: 'puc-bst-1', color: 'from-amber-500 to-yellow-500' },
+      { title: 'Real vs Nominal GDP & Welfare', sub: 'Economics: Deflator & Externalities Analysis', sid: 'puc-economics', cid: 'puc-eco-1', color: 'from-violet-500 to-indigo-600' },
+      { title: 'Grand PUC Commerce & CA Summit', sub: 'Full Integration: Accounts, BST & Macro Economics', sid: 'puc-accountancy', cid: 'puc-acc-1', color: 'from-amber-400 to-emerald-500' },
+    ];
+    return commerceStages.map((st, idx) => ({
+      level: idx + 1,
+      title: `Level ${idx + 1}`,
+      subtitle: st.sub,
+      heroName: `Level ${idx + 1}`,
+      heroTagline: `Unit ${idx + 1}`,
+      subjectIds: idx === 9 ? ['puc-accountancy', 'puc-bst', 'puc-economics'] : [st.sid],
+      requiredChapterIds: idx === 9 ? ['puc-acc-1', 'puc-bst-1', 'puc-eco-1'] : [st.cid],
+      sublevels: [
+        { id: `p-c${idx + 1}-1`, code: `${idx + 1}.1`, title: st.title.slice(0, 22), mode: 'lesson', subjectId: st.sid, chapterId: st.cid },
+        { id: `p-c${idx + 1}-2`, code: `${idx + 1}.2`, title: '3D Map & Flashcards', mode: idx % 2 === 0 ? 'mindmap' : 'flashcards', subjectId: st.sid, chapterId: st.cid },
+        { id: `p-c${idx + 1}-3`, code: `${idx + 1}.3`, title: 'Checkpoint Quiz', mode: 'quiz', subjectId: st.sid, chapterId: st.cid },
+      ],
+      accentColor: st.color,
+    }));
+  }
+
+  const artsStages: { title: string; sub: string; sid: string; cid: string; color: string }[] = [
+    { title: 'Vijayanagara Foundations (1336 CE)', sub: 'History: Tungabhadra Empire & Early Dynasties', sid: 'puc-history', cid: 'puc-his-1', color: 'from-amber-500 to-rose-500' },
+    { title: 'Partition & Princely Integration', sub: 'Political Science: Instrument of Accession & Patel', sid: 'puc-polsci', cid: 'puc-pol-1', color: 'from-indigo-500 to-sky-500' },
+    { title: 'Demographic Structure of India', sub: 'Sociology: Population Pyramids & Literacy', sid: 'puc-sociology', cid: 'puc-soc-1', color: 'from-violet-500 to-purple-500' },
+    { title: 'Krishnadevaraya & Nayankara Polity', sub: 'History: Amara-Nayakas & Ayagar Governance', sid: 'puc-history', cid: 'puc-his-1', color: 'from-rose-500 to-orange-500' },
+    { title: 'Linguistic States & 1956 Act', sub: 'Political Science: Fazl Ali Commission & Federalism', sid: 'puc-polsci', cid: 'puc-pol-1', color: 'from-sky-500 to-cyan-600' },
+    { title: 'Sanskritisation & Modernisation', sub: 'Sociology: M.N. Srinivas & Cultural Change', sid: 'puc-sociology', cid: 'puc-soc-1', color: 'from-fuchsia-500 to-purple-600' },
+    { title: 'Hampi UNESCO Sacred & Royal Art', sub: 'History: Vittala Stone Chariot & Traveller Accounts', sid: 'puc-history', cid: 'puc-his-1', color: 'from-amber-600 to-yellow-500' },
+    { title: 'Nation Building Debates & Constitution', sub: 'Political Science: Integration Case Studies', sid: 'puc-polsci', cid: 'puc-pol-1', color: 'from-blue-600 to-indigo-700' },
+    { title: 'Rural-Urban Continuum & Dividend', sub: 'Sociology: Working-Age Demographic Dividend', sid: 'puc-sociology', cid: 'puc-soc-1', color: 'from-emerald-500 to-teal-600' },
+    { title: 'Grand Humanities & Civil Services Summit', sub: 'Synthesis: History, Polity & Indian Society', sid: 'puc-history', cid: 'puc-his-1', color: 'from-amber-400 to-rose-500' },
   ];
+  return artsStages.map((st, idx) => ({
+    level: idx + 1,
+    title: `Level ${idx + 1}`,
+    subtitle: st.sub,
+    heroName: `Level ${idx + 1}`,
+    heroTagline: `Unit ${idx + 1}`,
+    subjectIds: idx === 9 ? ['puc-history', 'puc-polsci', 'puc-sociology'] : [st.sid],
+    requiredChapterIds: idx === 9 ? ['puc-his-1', 'puc-pol-1', 'puc-soc-1'] : [st.cid],
+    sublevels: [
+      { id: `p-a${idx + 1}-1`, code: `${idx + 1}.1`, title: st.title.slice(0, 22), mode: 'lesson', subjectId: st.sid, chapterId: st.cid },
+      { id: `p-a${idx + 1}-2`, code: `${idx + 1}.2`, title: '3D Map & Flashcards', mode: idx % 2 === 0 ? 'mindmap' : 'flashcards', subjectId: st.sid, chapterId: st.cid },
+      { id: `p-a${idx + 1}-3`, code: `${idx + 1}.3`, title: 'Checkpoint Quiz', mode: 'quiz', subjectId: st.sid, chapterId: st.cid },
+    ],
+    accentColor: st.color,
+  }));
 }
 
 export const PUC_CAREERS: CareerGuideItem[] = [
@@ -1466,6 +1775,7 @@ export const PUC_CAREERS: CareerGuideItem[] = [
   {
     id: 'car-cse',
     category: 'Engineering and Technology',
+    stream: 'Science',
     title: 'Computer Science Engineering (CSE)',
     overview: 'Design algorithms, cloud architectures, distributed software systems, and cybersecurity.',
     requiredSubjects: 'Physics, Chemistry, Mathematics (Computer Science preferred)',
@@ -1474,10 +1784,13 @@ export const PUC_CAREERS: CareerGuideItem[] = [
     courseOptions: ['B.E. / B.Tech in CSE (4 Years)', 'Integrated M.Tech'],
     skills: ['Data Structures & Algorithms', 'System Design', 'Full-Stack & Cloud'],
     opportunities: ['Software Engineer', 'Cloud Architect', 'Systems Developer'],
+    pathwaySteps: ['2nd PUC (PCMC/PCMB)', 'KCET / JEE Main / JEE Adv', 'B.E. / B.Tech CSE (4 Yrs)', 'Software & Cloud Architect'],
+    verifiedPortal: { label: 'NTA JEE Main Portal', url: 'https://jeemain.nta.nic.in' },
   },
   {
     id: 'car-aiml',
     category: 'Engineering and Technology',
+    stream: 'Science',
     title: 'Artificial Intelligence & Machine Learning (AI & ML)',
     overview: 'Build intelligent neural models, computer vision, NLP, and autonomous robotics.',
     requiredSubjects: 'Physics, Chemistry, Mathematics (Strong Calculus & Linear Algebra)',
@@ -1486,10 +1799,13 @@ export const PUC_CAREERS: CareerGuideItem[] = [
     courseOptions: ['B.Tech in AI & ML', 'B.Tech in Data Science'],
     skills: ['Python & PyTorch', 'Linear Algebra & Probability', 'Deep Learning'],
     opportunities: ['AI Engineer', 'ML Researcher', 'Data Scientist'],
+    pathwaySteps: ['2nd PUC (PCM)', 'JEE Main / KCET Rank', 'B.Tech AI & ML / Data Science', 'AI Engineer & Researcher'],
+    verifiedPortal: { label: 'KEA KCET Official Portal', url: 'https://cetonline.karnataka.gov.in/kea/' },
   },
   {
     id: 'car-ise',
     category: 'Engineering and Technology',
+    stream: 'Science',
     title: 'Information Science & Engineering (ISE)',
     overview: 'Focuses on enterprise information systems, databases, networks, and software engineering.',
     requiredSubjects: 'Physics, Chemistry, Mathematics',
@@ -1498,10 +1814,13 @@ export const PUC_CAREERS: CareerGuideItem[] = [
     courseOptions: ['B.E. / B.Tech in Information Science'],
     skills: ['DBMS & SQL', 'Cybersecurity', 'Enterprise Software'],
     opportunities: ['Information Security Analyst', 'Backend Engineer', 'Product Architect'],
+    pathwaySteps: ['2nd PUC (PCM)', 'KCET / COMEDK / JEE Main', 'B.E. Information Science', 'Cybersecurity & Systems Lead'],
+    verifiedPortal: { label: 'KEA KCET Official Portal', url: 'https://cetonline.karnataka.gov.in/kea/' },
   },
   {
     id: 'car-ece',
     category: 'Engineering and Technology',
+    stream: 'Science',
     title: 'Electronics & Communication Engineering (ECE)',
     overview: 'Semiconductors, VLSI chip design, embedded IoT systems, and 5G/6G telecommunications.',
     requiredSubjects: 'Physics, Chemistry, Mathematics',
@@ -1510,10 +1829,13 @@ export const PUC_CAREERS: CareerGuideItem[] = [
     courseOptions: ['B.E. / B.Tech in ECE'],
     skills: ['VLSI & Embedded C', 'Signal Processing', 'Circuit Design'],
     opportunities: ['VLSI Design Engineer', 'Embedded Systems Architect', 'Telecom Lead'],
+    pathwaySteps: ['2nd PUC (PCM)', 'JEE / KCET Counseling', 'B.E. / B.Tech ECE', 'Semiconductor & VLSI Engineer'],
+    verifiedPortal: { label: 'NTA JEE Main Portal', url: 'https://jeemain.nta.nic.in' },
   },
   {
     id: 'car-mech-civil',
     category: 'Engineering and Technology',
+    stream: 'Science',
     title: 'Mechanical & Civil Engineering',
     overview: 'Design EV powertrains, aerospace robotics (Mechanical) and smart sustainable infrastructure (Civil).',
     requiredSubjects: 'Physics, Chemistry, Mathematics',
@@ -1522,12 +1844,15 @@ export const PUC_CAREERS: CareerGuideItem[] = [
     courseOptions: ['B.E. in Mechanical / Civil / Aerospace Engineering'],
     skills: ['CAD / Structural Analysis', 'Thermodynamics', 'Project Management'],
     opportunities: ['Aerospace/EV Engineer', 'Structural Designer', 'IES / PSU Officer'],
+    pathwaySteps: ['2nd PUC (PCM)', 'KCET / JEE / GATE Later', 'B.E. Mechanical or Civil', 'Core EV, Aerospace & Infra'],
+    verifiedPortal: { label: 'AICTE Official Portal', url: 'https://www.aicte-india.org' },
   },
 
   // Medical and Healthcare
   {
     id: 'car-mbbs',
     category: 'Medical and Healthcare',
+    stream: 'Science',
     title: 'MBBS (Bachelor of Medicine & Surgery)',
     overview: 'Clinical medicine, diagnostics, patient care, and surgical specialization.',
     requiredSubjects: 'Physics, Chemistry, Biology (PCB)',
@@ -1536,10 +1861,13 @@ export const PUC_CAREERS: CareerGuideItem[] = [
     courseOptions: ['MBBS (5.5 Years incl. Internship)', 'MD / MS Postgraduate'],
     skills: ['Clinical Diagnostics', 'Anatomy & Physiology', 'Patient Empathy'],
     opportunities: ['Physician', 'Surgeon', 'Medical Researcher'],
+    pathwaySteps: ['2nd PUC (PCB / PCMB)', 'NEET (UG) Merit', 'MBBS (4.5 Yrs + 1 Yr Internship)', 'Resident Doctor / MD / MS'],
+    verifiedPortal: { label: 'NMC / NEET UG Portal', url: 'https://neet.nta.nic.in' },
   },
   {
     id: 'car-bds-allied',
     category: 'Medical and Healthcare',
+    stream: 'Science',
     title: 'BDS, B.Sc Nursing, Pharmacy & Allied Health Sciences',
     overview: 'Dental surgery (BDS), clinical nursing, pharmaceutical R&D (B.Pharm), and physiotherapy/radiology.',
     requiredSubjects: 'Physics, Chemistry, Biology (PCB)',
@@ -1548,12 +1876,15 @@ export const PUC_CAREERS: CareerGuideItem[] = [
     courseOptions: ['BDS (5 Yrs)', 'B.Sc Nursing (4 Yrs)', 'B.Pharm / Pharm.D', 'BPT Physiotherapy'],
     skills: ['Pharmacology', 'Clinical Care', 'Lab Diagnostics'],
     opportunities: ['Dental Surgeon', 'Clinical Pharmacist', 'Hospital Specialist'],
+    pathwaySteps: ['2nd PUC (PCB)', 'NEET (BDS) / KCET (Pharm & Nursing)', 'Professional Healthcare Degree', 'Clinical & Pharma Career'],
+    verifiedPortal: { label: 'KEA Allied Health Portal', url: 'https://cetonline.karnataka.gov.in/kea/' },
   },
 
   // Commerce
   {
     id: 'car-ca',
     category: 'Commerce',
+    stream: 'Commerce',
     title: 'Chartered Accountancy (CA) & Company Secretary (CS)',
     overview: 'Statutory auditing, corporate taxation, financial advisory (CA) and corporate governance/law (CS).',
     requiredSubjects: 'Accountancy, Business Studies, Economics (or any 12th stream)',
@@ -1562,10 +1893,13 @@ export const PUC_CAREERS: CareerGuideItem[] = [
     courseOptions: ['CA (Foundation → Intermediate → Articleship → Final)', 'CS Professional'],
     skills: ['Financial Auditing', 'Tax Law & GST', 'Corporate Governance'],
     opportunities: ['Chartered Accountant', 'Chief Financial Officer', 'Company Secretary'],
+    pathwaySteps: ['2nd PUC Commerce', 'CA Foundation (ICAI)', 'CA Inter + 2-Yr Articleship', 'CA Final & Practising CPA/CFO'],
+    verifiedPortal: { label: 'ICAI Official Portal', url: 'https://www.icai.org' },
   },
   {
     id: 'car-fin-bba',
     category: 'Commerce',
+    stream: 'Commerce',
     title: 'Business Administration, Finance & Economics',
     overview: 'Investment banking, corporate strategy, economic policy, and fintech analytics.',
     requiredSubjects: 'Commerce / Economics / Mathematics / Statistics',
@@ -1574,12 +1908,15 @@ export const PUC_CAREERS: CareerGuideItem[] = [
     courseOptions: ['B.Com (Hons)', 'BBA Finance', 'B.A./B.Sc Economics'],
     skills: ['Financial Modeling', 'Econometrics', 'Business Strategy'],
     opportunities: ['Investment Analyst', 'Economist', 'Management Consultant'],
+    pathwaySteps: ['2nd PUC Commerce', 'B.Com / BBA / B.Sc Economics', 'CFA / MBA / Actuarial Track', 'Finance & Strategy Lead'],
+    verifiedPortal: { label: 'ICSI Official Portal', url: 'https://www.icsi.edu' },
   },
 
   // Arts and Other Careers
   {
     id: 'car-civil',
     category: 'Arts and Other Careers',
+    stream: 'Arts / Humanities',
     title: 'Civil Services (IAS / IPS / IFS / KAS)',
     overview: 'Public administration, district governance, foreign diplomacy, and policy implementation.',
     requiredSubjects: 'History, Political Science, Sociology, Economics (any bachelor degree later)',
@@ -1588,10 +1925,13 @@ export const PUC_CAREERS: CareerGuideItem[] = [
     courseOptions: ['B.A. in Political Science / History / Public Administration'],
     skills: ['Public Policy Analysis', 'Essay Writing', 'Ethical Leadership'],
     opportunities: ['IAS / IPS / IFS Officer', 'KAS Administrative Officer', 'Policy Advisor'],
+    pathwaySteps: ['2nd PUC Arts / Any Stream', 'Recognized Graduation Degree', 'UPSC CSE / KPSC KAS Prelims & Mains', 'IAS / IPS / KAS Officer'],
+    verifiedPortal: { label: 'UPSC Official Portal', url: 'https://www.upsc.gov.in' },
   },
   {
     id: 'car-law-design',
     category: 'Arts and Other Careers',
+    stream: 'Arts / Humanities',
     title: 'Law, Humanities Research & Design',
     overview: 'Constitutional advocacy, corporate law, academic social research, and UX/Industrial design.',
     requiredSubjects: 'Arts / Humanities (History, Polity, Sociology, Psychology)',
@@ -1600,6 +1940,8 @@ export const PUC_CAREERS: CareerGuideItem[] = [
     courseOptions: ['B.A. LL.B (5 Yrs)', 'B.Des (Design)', 'B.A. (Hons) Research'],
     skills: ['Legal Reasoning', 'Qualitative Research', 'Visual & UX Design'],
     opportunities: ['Advocate / Legal Counsel', 'UX Designer', 'Social Researcher'],
+    pathwaySteps: ['2nd PUC Humanities / All Streams', 'Integrated LL.B / NID / University Exam', 'B.A. LL.B / B.Des Degree', 'Advocate, Researcher or UX Lead'],
+    verifiedPortal: { label: 'KPSC Official Portal', url: 'https://kpsc.kar.nic.in' },
   },
 ];
 
@@ -1683,17 +2025,17 @@ export interface PucMockQuestion {
   id: string;
   stream: PucStream;
   subject:
-    | 'Physics'
-    | 'Chemistry'
-    | 'Mathematics'
-    | 'Biology'
-    | 'Computer Science'
-    | 'Accountancy'
-    | 'Business Studies'
-    | 'Economics'
-    | 'History'
-    | 'Political Science'
-    | 'Geography';
+  | 'Physics'
+  | 'Chemistry'
+  | 'Mathematics'
+  | 'Biology'
+  | 'Computer Science'
+  | 'Accountancy'
+  | 'Business Studies'
+  | 'Economics'
+  | 'History'
+  | 'Political Science'
+  | 'Geography';
   question: string;
   options: string[];
   correctIndex: number;
@@ -1701,7 +2043,7 @@ export interface PucMockQuestion {
 }
 
 export const PUC_MOCK_EXAM_QUESTIONS: PucMockQuestion[] = [
-  // SCIENCE - Physics
+  // SCIENCE - Physics (4)
   {
     id: 'pm-phy-1',
     stream: 'Science',
@@ -1720,7 +2062,26 @@ export const PUC_MOCK_EXAM_QUESTIONS: PucMockQuestion[] = [
     correctIndex: 2,
     explanation: 'Electrostatic force is conservative, so net work/potential change in a closed loop is zero (Energy conservation).',
   },
-  // SCIENCE - Chemistry
+  {
+    id: 'pm-phy-3',
+    stream: 'Science',
+    subject: 'Physics',
+    question: 'A coil of self-inductance 2 H carries a steady current of 3 A. What is the magnetic energy stored in the coil?',
+    options: ['3 J', '6 J', '9 J', '18 J'],
+    correctIndex: 2,
+    explanation: 'Stored magnetic energy U = ½ L I² = ½ × 2 × 3² = 9 J.',
+  },
+  {
+    id: 'pm-phy-4',
+    stream: 'Science',
+    subject: 'Physics',
+    question: 'In a Young’s double-slit experiment, if the slit separation is halved and screen distance is doubled, the fringe width becomes:',
+    options: ['Half', 'Double', 'Four times', 'Unchanged'],
+    correctIndex: 2,
+    explanation: 'Fringe width β = λD / d. With D′ = 2D and d′ = d/2, β′ = 4β.',
+  },
+
+  // SCIENCE - Chemistry (4)
   {
     id: 'pm-chem-1',
     stream: 'Science',
@@ -1730,7 +2091,40 @@ export const PUC_MOCK_EXAM_QUESTIONS: PucMockQuestion[] = [
     correctIndex: 3,
     explanation: 'Al₂(SO₄)₃ produces i = 5 ions per unit, giving maximum ΔTb.',
   },
-  // SCIENCE - Mathematics
+  {
+    id: 'pm-chem-2',
+    stream: 'Science',
+    subject: 'Chemistry',
+    question: 'For a first-order reaction with rate constant k = 0.693 min⁻¹, what is the half-life t½?',
+    options: ['0.5 min', '1.0 min', '2.0 min', '1.44 min'],
+    correctIndex: 1,
+    explanation: 't½ = 0.693 / k = 0.693 / 0.693 = 1.0 minute.',
+  },
+  {
+    id: 'pm-chem-3',
+    stream: 'Science',
+    subject: 'Chemistry',
+    question: 'What is the IUPAC name of the coordination complex [Co(NH₃)₅Cl]Cl₂?',
+    options: [
+      'Pentaamminechloridocobalt(II) chloride',
+      'Pentaamminechloridocobalt(III) chloride',
+      'Chloridopentaamminecobalt(III) dichloride',
+      'Hexaamminecobalt(III) trichloride',
+    ],
+    correctIndex: 1,
+    explanation: 'Five NH₃ (neutral), one Cl⁻ inside sphere, and two Cl⁻ outside give Co oxidation state +3.',
+  },
+  {
+    id: 'pm-chem-4',
+    stream: 'Science',
+    subject: 'Chemistry',
+    question: 'Which reagent distinguishes primary, secondary, and tertiary alcohols rapidly via turbidity appearance at room temperature?',
+    options: ['Tollens reagent', 'Lucas reagent (conc. HCl + anhydrous ZnCl₂)', 'Fehling solution', 'Baeyer reagent'],
+    correctIndex: 1,
+    explanation: 'Tertiary alcohols react immediately with Lucas reagent, secondary in ~5 minutes, primary only on heating.',
+  },
+
+  // SCIENCE - Mathematics (4)
   {
     id: 'pm-math-1',
     stream: 'Science',
@@ -1740,7 +2134,35 @@ export const PUC_MOCK_EXAM_QUESTIONS: PucMockQuestion[] = [
     correctIndex: 1,
     explanation: 'By chain rule: cos(log x) × (1/x) = cos(log x) / x.',
   },
-  // SCIENCE - Biology (PCMB)
+  {
+    id: 'pm-math-2',
+    stream: 'Science',
+    subject: 'Mathematics',
+    question: 'What is the value of the definite integral ∫₀^(π/2) cos x dx?',
+    options: ['0', '1', '-1', 'π/2'],
+    correctIndex: 1,
+    explanation: '∫ cos x dx = sin x; evaluating from 0 to π/2 gives sin(π/2) − sin(0) = 1 − 0 = 1.',
+  },
+  {
+    id: 'pm-math-3',
+    stream: 'Science',
+    subject: 'Mathematics',
+    question: 'If A is a 3 × 3 square matrix with |A| = 5, what is |3A|?',
+    options: ['15', '45', '135', '125'],
+    correctIndex: 2,
+    explanation: 'For an n × n matrix, |kA| = kⁿ|A| = 3³ × 5 = 27 × 5 = 135.',
+  },
+  {
+    id: 'pm-math-4',
+    stream: 'Science',
+    subject: 'Mathematics',
+    question: 'What is the cosine of the angle between vectors a = i + j and b = j + k?',
+    options: ['1', '1/2', '√3/2', '0'],
+    correctIndex: 1,
+    explanation: 'a · b = 1, |a| = √2, |b| = √2, so cos θ = 1 / (√2 × √2) = 1/2 (θ = 60°).',
+  },
+
+  // SCIENCE - Biology (PCMB) (3)
   {
     id: 'pm-bio-1',
     stream: 'Science',
@@ -1750,7 +2172,26 @@ export const PUC_MOCK_EXAM_QUESTIONS: PucMockQuestion[] = [
     correctIndex: 1,
     explanation: 'DNA-dependent DNA polymerase catalyzes polymerization strictly in 5\'→3\'.',
   },
-  // SCIENCE - Computer Science (PCMC)
+  {
+    id: 'pm-bio-2',
+    stream: 'Science',
+    subject: 'Biology',
+    question: 'In Mendel’s dihybrid cross (RrYy × RrYy), what is the expected phenotypic ratio in the F₂ generation?',
+    options: ['3 : 1', '1 : 2 : 1', '9 : 3 : 3 : 1', '9 : 7'],
+    correctIndex: 2,
+    explanation: 'Independent assortment of two heterozygous traits yields the classic 9 : 3 : 3 : 1 ratio.',
+  },
+  {
+    id: 'pm-bio-3',
+    stream: 'Science',
+    subject: 'Biology',
+    question: 'Which type of restriction enzyme cleaves DNA within or near specific palindromic recognition sequences in rDNA technology?',
+    options: ['Type II restriction endonuclease', 'Reverse transcriptase', 'DNA helicase', 'Exonuclease'],
+    correctIndex: 0,
+    explanation: 'Type II restriction endonucleases such as EcoRI cut at defined palindromic sites to produce sticky or blunt ends.',
+  },
+
+  // SCIENCE - Computer Science (PCMC) (3)
   {
     id: 'pm-cs-1',
     stream: 'Science',
@@ -1760,7 +2201,26 @@ export const PUC_MOCK_EXAM_QUESTIONS: PucMockQuestion[] = [
     correctIndex: 2,
     explanation: 'Both operations modify only the TOP index in constant O(1) time.',
   },
-  // COMMERCE
+  {
+    id: 'pm-cs-2',
+    stream: 'Science',
+    subject: 'Computer Science',
+    question: 'Which SQL clause is used to filter groups created by the GROUP BY clause?',
+    options: ['WHERE', 'HAVING', 'ORDER BY', 'DISTINCT'],
+    correctIndex: 1,
+    explanation: 'WHERE filters individual rows before grouping, whereas HAVING filters aggregated groups after GROUP BY.',
+  },
+  {
+    id: 'pm-cs-3',
+    stream: 'Science',
+    subject: 'Computer Science',
+    question: 'According to De Morgan’s theorem, the Boolean expression (A + B)′ simplifies to:',
+    options: ['A′ + B′', 'A′ · B′', 'A · B', '(A · B)′'],
+    correctIndex: 1,
+    explanation: 'Complement of an OR equals the AND of the individual complements: (A + B)′ = A′ · B′.',
+  },
+
+  // COMMERCE - Accountancy (5)
   {
     id: 'pm-acc-1',
     stream: 'Commerce',
@@ -1771,6 +2231,44 @@ export const PUC_MOCK_EXAM_QUESTIONS: PucMockQuestion[] = [
     explanation: 'Indian Partnership Act 1932 fixes interest on partner loan at 6% p.a.',
   },
   {
+    id: 'pm-acc-2',
+    stream: 'Commerce',
+    subject: 'Accountancy',
+    question: 'When partners share profits equally and A retires, the remaining partners B and C usually distribute gaining goodwill in their:',
+    options: ['Old profit ratio', 'Sacrificing ratio', 'Gaining ratio', 'Capital ratio'],
+    correctIndex: 2,
+    explanation: 'Continuing partners compensate the retiring partner for their share of goodwill in their gaining ratio.',
+  },
+  {
+    id: 'pm-acc-3',
+    stream: 'Commerce',
+    subject: 'Accountancy',
+    question: 'Under Companies Act 2013 Schedule III, "Calls in Arrears" is shown as a deduction from:',
+    options: ['Reserve and Surplus', 'Subscribed Capital', 'Current Liabilities', 'Trade Receivables'],
+    correctIndex: 1,
+    explanation: 'Unpaid allotment or call money is subtracted from Subscribed Capital under Share Capital notes.',
+  },
+  {
+    id: 'pm-acc-4',
+    stream: 'Commerce',
+    subject: 'Accountancy',
+    question: 'If Current Ratio is 2.5 : 1 and Current Liabilities are ₹40,000, what is the Working Capital?',
+    options: ['₹1,00,000', '₹60,000', '₹40,000', '₹1,40,000'],
+    correctIndex: 1,
+    explanation: 'Current Assets = 2.5 × ₹40,000 = ₹1,00,000; Working Capital = CA − CL = ₹60,000.',
+  },
+  {
+    id: 'pm-acc-5',
+    stream: 'Commerce',
+    subject: 'Accountancy',
+    question: 'In a Cash Flow Statement (AS-3), dividend paid by a non-financial manufacturing company is classified under:',
+    options: ['Operating Activities', 'Investing Activities', 'Financing Activities', 'Cash Equivalents'],
+    correctIndex: 2,
+    explanation: 'Dividends paid relate to equity share capital raised and therefore appear under Cash Flow from Financing Activities.',
+  },
+
+  // COMMERCE - Business Studies (5)
+  {
     id: 'pm-bst-1',
     stream: 'Commerce',
     subject: 'Business Studies',
@@ -1780,6 +2278,44 @@ export const PUC_MOCK_EXAM_QUESTIONS: PucMockQuestion[] = [
     explanation: 'Functional Foremanship places 8 specialist bosses over one worker.',
   },
   {
+    id: 'pm-bst-2',
+    stream: 'Commerce',
+    subject: 'Business Studies',
+    question: 'Which management function bridges the gap between where we are today and where we want to go?',
+    options: ['Planning', 'Staffing', 'Controlling', 'Directing'],
+    correctIndex: 0,
+    explanation: 'Planning sets objectives in advance and decides the future course of action.',
+  },
+  {
+    id: 'pm-bst-3',
+    stream: 'Commerce',
+    subject: 'Business Studies',
+    question: 'According to Maslow’s Need Hierarchy Theory, job security and pension plans satisfy:',
+    options: ['Physiological needs', 'Safety / Security needs', 'Esteem needs', 'Self-actualisation needs'],
+    correctIndex: 1,
+    explanation: 'Stable employment, insurance, and pension cover physical and economic safety needs.',
+  },
+  {
+    id: 'pm-bst-4',
+    stream: 'Commerce',
+    subject: 'Business Studies',
+    question: 'Which capital market regulator protects investor interests and regulates stock exchanges in India?',
+    options: ['RBI', 'SEBI', 'IRDAI', 'NABARD'],
+    correctIndex: 1,
+    explanation: 'Securities and Exchange Board of India (SEBI) regulates securities markets and prevents fraudulent trading.',
+  },
+  {
+    id: 'pm-bst-5',
+    stream: 'Commerce',
+    subject: 'Business Studies',
+    question: 'Under the Marketing Mix (4 Ps), choosing channels of distribution and inventory warehousing belongs to:',
+    options: ['Product', 'Price', 'Place (Physical Distribution)', 'Promotion'],
+    correctIndex: 2,
+    explanation: 'Place decisions ensure products reach target customers at the right time and location.',
+  },
+
+  // COMMERCE - Economics (5)
+  {
     id: 'pm-eco-1',
     stream: 'Commerce',
     subject: 'Economics',
@@ -1788,7 +2324,44 @@ export const PUC_MOCK_EXAM_QUESTIONS: PucMockQuestion[] = [
     correctIndex: 1,
     explanation: 'Subtracting depreciation from Gross National Product gives Net National Product (NNP).',
   },
-  // ARTS / HUMANITIES
+  {
+    id: 'pm-eco-2',
+    stream: 'Commerce',
+    subject: 'Economics',
+    question: 'If Marginal Propensity to Consume (MPC) is 0.75, what is the value of the Keynesian investment multiplier?',
+    options: ['1.33', '2.5', '4', '0.25'],
+    correctIndex: 2,
+    explanation: 'Investment multiplier k = 1 / (1 − MPC) = 1 / 0.25 = 4.',
+  },
+  {
+    id: 'pm-eco-3',
+    stream: 'Commerce',
+    subject: 'Economics',
+    question: 'Under perfect competition, a profit-maximizing firm faces a demand curve that is:',
+    options: ['Downward sloping', 'Perfectly inelastic (vertical)', 'Perfectly elastic (horizontal at market price)', 'Unit elastic'],
+    correctIndex: 2,
+    explanation: 'Individual firms are price takers in perfect competition, so Price = AR = MR.',
+  },
+  {
+    id: 'pm-eco-4',
+    stream: 'Commerce',
+    subject: 'Economics',
+    question: 'Which measure reduces excess demand and controls inflation in an economy?',
+    options: ['Lowering Bank Rate', 'Buying government securities', 'Raising Cash Reserve Ratio (CRR)', 'Increasing fiscal deficit'],
+    correctIndex: 2,
+    explanation: 'Raising CRR locks more commercial bank reserves with the RBI, shrinking credit creation.',
+  },
+  {
+    id: 'pm-eco-5',
+    stream: 'Commerce',
+    subject: 'Economics',
+    question: 'In a Government Budget, Fiscal Deficit equals Total Expenditure minus Total Receipts excluding:',
+    options: ['Tax Revenue', 'Disinvestment proceeds', 'Borrowings', 'Non-tax Revenue'],
+    correctIndex: 2,
+    explanation: 'Fiscal deficit represents total borrowing requirements of the government during a fiscal year.',
+  },
+
+  // ARTS / HUMANITIES - History (5)
   {
     id: 'pm-his-1',
     stream: 'Arts / Humanities',
@@ -1799,6 +2372,44 @@ export const PUC_MOCK_EXAM_QUESTIONS: PucMockQuestion[] = [
     explanation: 'The iconic monolithic Stone Chariot stands inside the Vittala Temple courtyard.',
   },
   {
+    id: 'pm-his-2',
+    stream: 'Arts / Humanities',
+    subject: 'History',
+    question: 'Harappan seals, weights, and dockyard remains discovered at Lothal primarily highlight their advanced:',
+    options: ['Maritime trade and craft standardization', 'Vedic chanting schools', 'Iron cannon casting', 'Chola temple architecture'],
+    correctIndex: 0,
+    explanation: 'Lothal in Gujarat had a brick tidal dockyard and standardized cubical chert weights for trade.',
+  },
+  {
+    id: 'pm-his-3',
+    stream: 'Arts / Humanities',
+    subject: 'History',
+    question: 'Who deciphered the Brahmi and Kharoshthi scripts used in Ashokan inscriptions in the 1830s?',
+    options: ['Alexander Cunningham', 'James Prinsep', 'John Marshall', 'Mortimer Wheeler'],
+    correctIndex: 1,
+    explanation: 'East India Company official James Prinsep deciphered Brahmi and Kharoshthi in 1837–38.',
+  },
+  {
+    id: 'pm-his-4',
+    stream: 'Arts / Humanities',
+    subject: 'History',
+    question: 'Which Mughal chronicle compiled by Abul Fazl presents Akbar’s administrative framework and revenue data?',
+    options: ['Baburnama', 'Humayunnama', 'Ain-i-Akbari', 'Tuzuk-i-Jahangiri'],
+    correctIndex: 2,
+    explanation: 'Ain-i-Akbari forms the third volume of Akbarnama, detailing imperial administration and society.',
+  },
+  {
+    id: 'pm-his-5',
+    stream: 'Arts / Humanities',
+    subject: 'History',
+    question: 'The 1930 Dandi March launched by Mahatma Gandhi directly protested against the British monopoly on:',
+    options: ['Indigo cultivation', 'Salt taxation', 'Cotton spinning', 'Railway tariffs'],
+    correctIndex: 1,
+    explanation: 'Breaking the salt law at Dandi sparked the nationwide Civil Disobedience Movement.',
+  },
+
+  // ARTS / HUMANITIES - Political Science (5)
+  {
     id: 'pm-pol-1',
     stream: 'Arts / Humanities',
     subject: 'Political Science',
@@ -1808,6 +2419,44 @@ export const PUC_MOCK_EXAM_QUESTIONS: PucMockQuestion[] = [
     explanation: 'Article 32 provides Constitutional Remedies via writs.',
   },
   {
+    id: 'pm-pol-2',
+    stream: 'Arts / Humanities',
+    subject: 'Political Science',
+    question: 'Which Constitutional Amendment Act lowered the minimum voting age in India from 21 to 18 years?',
+    options: ['42nd Amendment', '44th Amendment', '61st Amendment', '73rd Amendment'],
+    correctIndex: 2,
+    explanation: 'The 61st Constitutional Amendment Act, 1988 reduced voting age under Article 326 to 18.',
+  },
+  {
+    id: 'pm-pol-3',
+    stream: 'Arts / Humanities',
+    subject: 'Political Science',
+    question: 'Which organ of the United Nations bears primary responsibility for maintaining international peace and security?',
+    options: ['Trusteeship Council', 'Security Council', 'Economic and Social Council', 'International Court of Justice'],
+    correctIndex: 1,
+    explanation: 'Under the UN Charter, the 15-member Security Council passes binding peace and security resolutions.',
+  },
+  {
+    id: 'pm-pol-4',
+    stream: 'Arts / Humanities',
+    subject: 'Political Science',
+    question: 'In India’s federal system, subjects such as Education and Forests are placed in which list?',
+    options: ['Union List', 'State List', 'Concurrent List', 'Residuary List'],
+    correctIndex: 2,
+    explanation: 'The 42nd Amendment moved Education and Forests to the Concurrent List where both Centre and States legislate.',
+  },
+  {
+    id: 'pm-pol-5',
+    stream: 'Arts / Humanities',
+    subject: 'Political Science',
+    question: 'Who chairs the Inter-State Council established under Article 263 of the Indian Constitution?',
+    options: ['President of India', 'Prime Minister of India', 'Chief Justice of India', 'Speaker of Lok Sabha'],
+    correctIndex: 1,
+    explanation: 'The Prime Minister serves as Chairperson of the Inter-State Council promoting cooperative federalism.',
+  },
+
+  // ARTS / HUMANITIES - Geography (5)
+  {
     id: 'pm-geo-1',
     stream: 'Arts / Humanities',
     subject: 'Geography',
@@ -1815,6 +2464,42 @@ export const PUC_MOCK_EXAM_QUESTIONS: PucMockQuestion[] = [
     options: ['Jhum Cultivation', 'Contour Terrace Farming', 'Flood Irrigation', 'Open Quarrying'],
     correctIndex: 1,
     explanation: 'Terrace steps slow surface runoff velocity and conserve topsoil.',
+  },
+  {
+    id: 'pm-geo-2',
+    stream: 'Arts / Humanities',
+    subject: 'Geography',
+    question: 'Which stage of the Demographic Transition Model features rapidly falling death rates alongside still-high birth rates?',
+    options: ['Stage I', 'Stage II (Early Expanding)', 'Stage III', 'Stage IV'],
+    correctIndex: 1,
+    explanation: 'Improved healthcare lowers mortality first while fertility declines later, creating rapid natural population growth.',
+  },
+  {
+    id: 'pm-geo-3',
+    stream: 'Arts / Humanities',
+    subject: 'Geography',
+    question: 'Which major sea route connects Western Europe to South and East Asia via the Mediterranean and Red Seas?',
+    options: ['North Atlantic Sea Route', 'Suez Canal Route', 'Panama Canal Route', 'Cape of Good Hope Route'],
+    correctIndex: 1,
+    explanation: 'The Suez Canal drastically shortens sea distance between Europe and Indian Ocean ports.',
+  },
+  {
+    id: 'pm-geo-4',
+    stream: 'Arts / Humanities',
+    subject: 'Geography',
+    question: 'Which iron and steel plant in Karnataka obtains power from Jog Falls hydel grid and ore from Kemmangundi?',
+    options: ['Rourkela Steel Plant', 'Visvesvaraya Iron and Steel Plant (Bhadravati)', 'Durgapur Steel Plant', 'Bokaro Steel Plant'],
+    correctIndex: 1,
+    explanation: 'Founded as Mysore Iron Works at Bhadravati, it uses nearby Kemmangundi ore and Sharavathi hydro power.',
+  },
+  {
+    id: 'pm-geo-5',
+    stream: 'Arts / Humanities',
+    subject: 'Geography',
+    question: 'Which indicator measures the number of females per thousand males in a population census?',
+    options: ['Dependency Ratio', 'Sex Ratio', 'Crude Birth Rate', 'Ageing Index'],
+    correctIndex: 1,
+    explanation: 'In India, Sex Ratio is expressed as the number of women per 1,000 men.',
   },
 ];
 
@@ -2120,273 +2805,9 @@ export const LEARNING_RESOURCES: ResourceItem[] = [
 // STRICTLY SEPARATED, ZERO-DUPLICATION ASSESSMENT BANKS (CLASSES 6-10)
 // ============================================================================
 
-export interface SchoolAssessmentQuestion {
-  id: string;
-  bank: 'practice' | 'quiz' | 'mock';
-  subject: 'Mathematics' | 'Science' | 'Social Science' | 'English' | 'Kannada (ಕನ್ನಡ)' | 'Hindi (हिन्दी)';
-  chapter: string;
-  topic: string;
-  difficulty: 'Easy' | 'Medium' | 'Challenge';
-  question: string;
-  options: string[];
-  correctIndex: number;
-  explanation: string;
-}
-
-/** 1. PRACTICE QUESTIONS BANK (Topic-wise, Chapter-wise, Difficulty-based) */
-export const SCHOOL_PRACTICE_BANK: SchoolAssessmentQuestion[] = [
-  {
-    id: 'PRAC-MATH-01',
-    bank: 'practice',
-    subject: 'Mathematics',
-    chapter: 'Rational Numbers & Number Systems',
-    topic: 'Distributive Property',
-    difficulty: 'Easy',
-    question: 'Simplify using the distributive property: (2/5) × (-3/7 + 1/14).',
-    options: ['-1/7', '1/7', '-5/14', '2/35'],
-    correctIndex: 0,
-    explanation: '-3/7 + 1/14 = -6/14 + 1/14 = -5/14; (2/5) × (-5/14) = -2/14 = -1/7.',
-  },
-  {
-    id: 'PRAC-MATH-02',
-    bank: 'practice',
-    subject: 'Mathematics',
-    chapter: 'Linear Equations in One Variable',
-    topic: 'Age Word Problems',
-    difficulty: 'Medium',
-    question: 'A father is 3 times as old as his daughter. After 10 years, he will be twice as old. Find the daughter’s present age.',
-    options: ['8 years', '10 years', '12 years', '15 years'],
-    correctIndex: 1,
-    explanation: 'Let daughter = x, father = 3x. Then 3x + 10 = 2(x + 10) ⇒ 3x + 10 = 2x + 20 ⇒ x = 10.',
-  },
-  {
-    id: 'PRAC-SCI-01',
-    bank: 'practice',
-    subject: 'Science',
-    chapter: 'Force, Pressure & Laws of Motion',
-    topic: 'Atmospheric Pressure',
-    difficulty: 'Easy',
-    question: 'Why does a rubber suction cup stick tightly to a smooth glass window when pressed?',
-    options: [
-      'Magnetic attraction from glass',
-      'Air inside is pushed out so outside atmospheric pressure pushes it firmly',
-      'Friction eliminates gravity',
-      'Electrostatic charge inside rubber',
-    ],
-    correctIndex: 1,
-    explanation: 'Pushing out air lowers internal pressure; external atmospheric pressure holds the cup firmly.',
-  },
-  {
-    id: 'PRAC-SCI-02',
-    bank: 'practice',
-    subject: 'Science',
-    chapter: 'Metals, Non-Metals & Chemical Reactions',
-    topic: 'Oxides Nature',
-    difficulty: 'Medium',
-    question: 'Sulphur burns in oxygen to form sulphur dioxide. When dissolved in water, what colour does it turn blue litmus paper?',
-    options: ['Stays blue', 'Turns red', 'Turns green', 'Becomes colourless'],
-    correctIndex: 1,
-    explanation: 'Non-metallic oxides (SO₂) form acidic solutions (sulphurous acid H₂SO₃), turning blue litmus red.',
-  },
-  {
-    id: 'PRAC-SOC-01',
-    bank: 'practice',
-    subject: 'Social Science',
-    chapter: 'Resources, Land, Soil & Water Conservation',
-    topic: 'Resource Classification',
-    difficulty: 'Easy',
-    question: 'Solar radiation and wind energy are examples of which category of resources?',
-    options: ['Non-renewable', 'Biotic', 'Renewable', 'Human-made'],
-    correctIndex: 2,
-    explanation: 'Solar and wind energy replenish continuously on human timescales.',
-  },
-  {
-    id: 'PRAC-ENG-01',
-    bank: 'practice',
-    subject: 'English',
-    chapter: 'Active & Passive Voice + Direct Speech',
-    topic: 'Direct to Indirect Speech',
-    difficulty: 'Challenge',
-    question: 'Convert to Indirect Speech: Priya said, "I am revising Physics today."',
-    options: [
-      'Priya said that she is revising Physics today.',
-      'Priya said that she was revising Physics that day.',
-      'Priya told she revised Physics yesterday.',
-      'Priya asked if she was revising Physics that day.',
-    ],
-    correctIndex: 1,
-    explanation: 'Present continuous "am revising" backshifts to "was revising" and "today" becomes "that day".',
-  },
-];
-
-/** 2. QUIZZES BANK (Completely distinct items from Practice & Mock Tests) */
-export const SCHOOL_QUIZ_BANK: SchoolAssessmentQuestion[] = [
-  {
-    id: 'QUIZ-MATH-01',
-    bank: 'quiz',
-    subject: 'Mathematics',
-    chapter: 'Understanding Quadrilaterals & Triangles',
-    topic: 'Parallelogram Angles',
-    difficulty: 'Medium',
-    question: 'Two adjacent angles of a parallelogram are in the ratio 2 : 3. Find the measure of the smaller angle.',
-    options: ['36°', '72°', '108°', '54°'],
-    correctIndex: 1,
-    explanation: 'Adjacent angles are supplementary: 2x + 3x = 180° ⇒ 5x = 180° ⇒ x = 36° ⇒ smaller angle = 2×36° = 72°.',
-  },
-  {
-    id: 'QUIZ-SCI-01',
-    bank: 'quiz',
-    subject: 'Science',
-    chapter: 'Cell Structure, Microorganisms & Life Processes',
-    topic: 'Cell Organelles',
-    difficulty: 'Easy',
-    question: 'Which organelle packages and dispatches proteins synthesized in the Endoplasmic Reticulum?',
-    options: ['Golgi Apparatus', 'Vacuole', 'Centriole', 'Cell Wall'],
-    correctIndex: 0,
-    explanation: 'The Golgi apparatus modifies, sorts, and packages proteins into vesicles.',
-  },
-  {
-    id: 'QUIZ-SCI-02',
-    bank: 'quiz',
-    subject: 'Science',
-    chapter: 'Cell Structure, Microorganisms & Life Processes',
-    topic: 'Helpful Microbes',
-    difficulty: 'Medium',
-    question: 'Who discovered the antibiotic Penicillin from the fungus Penicillium notatum in 1928?',
-    options: ['Louis Pasteur', 'Alexander Fleming', 'Edward Jenner', 'Robert Koch'],
-    correctIndex: 1,
-    explanation: 'Alexander Fleming discovered Penicillin in 1928.',
-  },
-  {
-    id: 'QUIZ-SOC-01',
-    bank: 'quiz',
-    subject: 'Social Science',
-    chapter: 'The Indian Constitution & Fundamental Rights',
-    topic: 'Constitutional Features',
-    difficulty: 'Medium',
-    question: 'In India, which organ is responsible for interpreting laws and settling constitutional disputes?',
-    options: ['Legislature', 'Executive', 'Judiciary', 'Election Commission'],
-    correctIndex: 2,
-    explanation: 'An independent Judiciary interprets the Constitution and enforces Fundamental Rights.',
-  },
-  {
-    id: 'QUIZ-KAN-01',
-    bank: 'quiz',
-    subject: 'Kannada (ಕನ್ನಡ)',
-    chapter: 'ಕನ್ನಡ ವ್ಯಾಕರಣ — ಸಂಧಿ ಮತ್ತು ಸಮಾಸ (Sandhi & Samasa)',
-    topic: 'ಆಗಮ ಸಂಧಿ',
-    difficulty: 'Medium',
-    question: '"ಮನೆ + ಅನ್ನು = ಮನೆಯನ್ನು" — ಇದು ಯಾವ ಸಂಧಿಗೆ ಉದಾಹರಣೆಯಾಗಿದೆ?',
-    options: ['ಲೋಪ ಸಂಧಿ', 'ಯಕಾರಾಗಮ ಸಂಧಿ', 'ವಕಾರಾಗಮ ಸಂಧಿ', 'ಆದೇಶ ಸಂಧಿ'],
-    correctIndex: 1,
-    explanation: 'ಇ, ಈ, ಎ, ಏ ಸ್ವರಗಳ ಮುಂದೆ ಸ್ವರ ಬಂದಾಗ ಯ್ ಕಾರವು ಆಗಮವಾಗುವುದರಿಂದ ಯಕಾರಾಗಮ ಸಂಧಿ.',
-  },
-  {
-    id: 'QUIZ-HIN-01',
-    bank: 'quiz',
-    subject: 'Hindi (हिन्दी)',
-    chapter: 'हिंदी व्याकरण — समास, उपसर्ग एवं प्रत्यय',
-    topic: 'तत्पुरुष व द्विगु समास',
-    difficulty: 'Easy',
-    question: '"चौराहा" (चार राहों का समूह) किस समास का उदाहरण है?',
-    options: ['द्विगु समास', 'द्वंद्व समास', 'बहुव्रीहि समास', 'अव्ययीभाव समास'],
-    correctIndex: 0,
-    explanation: 'पहला पद संख्यावाचक ("चौ" = चार) होने के कारण द्विगु समास है।',
-  },
-];
-
-/** 3. MOCK TESTS BANK (Completely distinct exam-oriented bank from Practice & Quizzes) */
-export const SCHOOL_MOCK_TEST_BANK: SchoolAssessmentQuestion[] = [
-  {
-    id: 'MOCK-MATH-01',
-    bank: 'mock',
-    subject: 'Mathematics',
-    chapter: 'Rational Numbers & Number Systems',
-    topic: 'Number Line & Mean',
-    difficulty: 'Medium',
-    question: 'Find the exact rational number lying halfway between 1/4 and 1/2.',
-    options: ['1/3', '3/8', '3/4', '5/8'],
-    correctIndex: 1,
-    explanation: 'Midpoint = (1/4 + 1/2) ÷ 2 = (3/4) ÷ 2 = 3/8.',
-  },
-  {
-    id: 'MOCK-MATH-02',
-    bank: 'mock',
-    subject: 'Mathematics',
-    chapter: 'Understanding Quadrilaterals & Triangles',
-    topic: 'Diagonals of Rhombus',
-    difficulty: 'Challenge',
-    question: 'The diagonals of a rhombus measure 16 cm and 12 cm. Find the length of each side of the rhombus.',
-    options: ['10 cm', '14 cm', '20 cm', '8 cm'],
-    correctIndex: 0,
-    explanation: 'Diagonals bisect at 90°: half-diagonals are 8 cm and 6 cm ⇒ side = √(8² + 6²) = √100 = 10 cm.',
-  },
-  {
-    id: 'MOCK-SCI-01',
-    bank: 'mock',
-    subject: 'Science',
-    chapter: 'Force, Pressure & Laws of Motion',
-    topic: 'Liquid Column Pressure',
-    difficulty: 'Medium',
-    question: 'Why are the bottom walls of a hydroelectric dam constructed much thicker than the top?',
-    options: [
-      'To save concrete at the bottom',
-      'Water pressure increases greatly with depth',
-      'Atmospheric pressure is stronger underwater',
-      'To increase evaporation rate',
-    ],
-    correctIndex: 1,
-    explanation: 'Hydrostatic pressure P = hρg increases linearly with depth h.',
-  },
-  {
-    id: 'MOCK-SCI-02',
-    bank: 'mock',
-    subject: 'Science',
-    chapter: 'Metals, Non-Metals & Chemical Reactions',
-    topic: 'Reactivity & Storage',
-    difficulty: 'Easy',
-    question: 'Why is Phosphorus stored underwater in a science laboratory?',
-    options: [
-      'It reacts vigorously with water',
-      'It catches fire spontaneously when exposed to air',
-      'Water increases its lustre',
-      'It dissolves in kerosene',
-    ],
-    correctIndex: 1,
-    explanation: 'White phosphorus is highly reactive with atmospheric oxygen and ignites spontaneously in air.',
-  },
-  {
-    id: 'MOCK-SOC-01',
-    bank: 'mock',
-    subject: 'Social Science',
-    chapter: 'The Indian Constitution & Fundamental Rights',
-    topic: 'Preamble & Secularism',
-    difficulty: 'Medium',
-    question: 'What does the term "Universal Adult Franchise" guarantee in India?',
-    options: [
-      'Only taxpayers can vote',
-      'Every citizen aged 18 and above has the right to vote without discrimination',
-      'Only graduates can contest elections',
-      'Voting is optional only for urban areas',
-    ],
-    correctIndex: 1,
-    explanation: 'Universal Adult Franchise grants equal voting rights to every citizen aged 18+ regardless of background.',
-  },
-  {
-    id: 'MOCK-ENG-01',
-    bank: 'mock',
-    subject: 'English',
-    chapter: 'Active & Passive Voice + Direct Speech',
-    topic: 'Imperative Passive',
-    difficulty: 'Challenge',
-    question: 'Choose the correct passive transformation for the imperative sentence: "Open the laboratory door."',
-    options: [
-      'The laboratory door opened.',
-      'Let the laboratory door be opened.',
-      'You are open the laboratory door.',
-      'The laboratory door has been open.',
-    ],
-    correctIndex: 1,
-    explanation: 'Imperative sentences transform into passive using "Let + object + be + V3".',
-  },
-];
+export type { SchoolAssessmentQuestion } from './schoolQuestionBanks';
+export {
+  SCHOOL_PRACTICE_BANK,
+  SCHOOL_QUIZ_BANK,
+  SCHOOL_MOCK_TEST_BANK,
+} from './schoolQuestionBanks';

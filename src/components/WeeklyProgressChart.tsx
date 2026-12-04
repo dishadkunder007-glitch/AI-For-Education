@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { TrendingUp, Clock, BookOpenCheck, ArrowRight } from 'lucide-react';
 import { DailyProgressPoint } from '../types';
+import { MistakeFingerprintCard } from './mistakes/MistakeFingerprintCard';
+import { GuardianWeeklyReportCard } from './guardian/GuardianWeeklyReportCard';
 
 interface Props {
   weeklyProgress: DailyProgressPoint[];
@@ -188,6 +190,10 @@ export const WeeklyProgressChart: React.FC<Props> = ({
           </button>
         </div>
       </div>
+
+      <MistakeFingerprintCard />
+
+      <GuardianWeeklyReportCard />
     </div>
   );
 };
